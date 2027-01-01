@@ -1,0 +1,44 @@
+[project]
+name = "local-reader-engine"
+version = "0.1.0"
+description = "Natural voices and translation for Local Reader, on this PC"
+# piper-tts is under the GPL, and this folder is the only part of Local Reader that uses it.
+license = "GPL-3.0-or-later"
+requires-python = ">=3.13"
+dependencies = [
+  "ctranslate2>=4.9.5",
+  "fastapi>=0.170",
+  "piper-tts>=1.9.3",
+  "sentencepiece>=0.2.3",
+  "uvicorn>=0.58",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.29", "mypy>=2.5", "pytest>=9.2", "ruff>=0.17"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "engine"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RET", "C4", "PT"]
+
+[tool.mypy]
+strict = true
+packages = ["engine"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["piper_tts.*", "ctranslate2.*", "sentencepiece.*", "onnxruntime.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

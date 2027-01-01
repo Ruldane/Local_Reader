@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from reader.adapters.engine import Engine
 from reader.adapters.file_store import FileStore
 from reader.adapters.postgres.connection import migrate, open_pool
 from reader.settings import Settings
@@ -19,7 +20,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         migrate(settings.database_url, settings.migrations)
         pool = open_pool(settings.database_url)
-        app.state.services = Services(pool, FileStore(settings.library), settings.largest_upload)
+        app.state.services = Services(
+            pool,
+            FileStore(settings.library),
+            settings.largest_upload,
+            Engine(settings.engine_url),
+        )
         try:
             yield
         finally:

@@ -11,6 +11,8 @@ import { remainder, type Sentence } from "./sentences";
 export interface SpeechSettings {
   voice: string;
   rate: number;
+  /** The language the voice speaks, which is not the one of the book in a translation. */
+  language: string;
 }
 
 export interface SpeechEngine {
@@ -19,6 +21,8 @@ export interface SpeechEngine {
     settings: SpeechSettings,
     events: { onWord(utf16Offset: number): void; onEnd(): void; onError(): void },
   ): void;
+  /** Get this ready in advance, so the next sentence starts without a silence. */
+  prepare?(text: string, settings: SpeechSettings): void;
   stop(): void;
 }
 
@@ -108,15 +112,19 @@ export class Narrator {
     if (take === this.take) await this.playFrom({ block: previous.block, offset: previous.start });
   }
 
-  /** A new voice or speed continues from the last spoken word. */
+  /** A new voice, speed or language continues from the last spoken word. */
   change(settings: SpeechSettings): void {
-    const same = settings.voice === this.settings.voice && settings.rate === this.settings.rate;
+    const known = this.settings;
+    const same =
+      settings.voice === known.voice &&
+      settings.rate === known.rate &&
+      settings.language === known.language;
     this.settings = settings;
     if (!same && this.state.status === "playing" && !this.state.previewing) void this.resume();
   }
 
   /** Speak a selection on its own. The main narration holds, then goes on if it was playing. */
-  preview(text: string): void {
+  preview(text: string, language = this.settings.language): void {
     const wasPlaying = this.state.status === "playing" || this.state.status === "loading";
     const goOn = this.state.previewing ? this.resumeAfterPreview : wasPlaying;
     this.interrupt();
@@ -126,7 +134,8 @@ export class Narrator {
       if (preview === this.previewTake) this.closePreview();
     };
     this.update({ previewing: true, status: wasPlaying ? "paused" : this.state.status });
-    this.engine.speak(text, this.settings, { onWord: () => {}, onEnd: close, onError: close });
+    const settings = { ...this.settings, language };
+    this.engine.speak(text, settings, { onWord: () => {}, onEnd: close, onError: close });
   }
 
   closePreview(): void {
@@ -144,8 +153,10 @@ export class Narrator {
   }
 
   private speak(sentence: Sentence, from: Anchor, take: number): void {
-    const text = remainder(sentence, from);
-    const offset = sentence.end - toCodePoints(text, text.length);
+    // The words of a translation have no place in the book, so its sentences are said whole.
+    const { spoken } = sentence;
+    const text = spoken ?? remainder(sentence, from);
+    const offset = spoken ? sentence.start : sentence.end - toCodePoints(text, text.length);
     const place = { block: sentence.block, offset };
     this.startedAt = this.now();
     this.startedFrom = place;
@@ -153,7 +164,7 @@ export class Narrator {
     this.listeners.onPlace(place);
     this.engine.speak(text, this.settings, {
       onWord: (utf16) => {
-        if (take !== this.take) return;
+        if (take !== this.take || spoken) return;
         this.update({
           place: { block: sentence.block, offset: offset + toCodePoints(text, utf16) },
         });
@@ -170,6 +181,16 @@ export class Narrator {
         this.update({ status: "failed" });
       },
     });
+    void this.prepareAfter(sentence, take);
+  }
+
+  private async prepareAfter(sentence: Sentence, take: number): Promise<void> {
+    if (!this.engine.prepare) return;
+    const end = { block: sentence.block, offset: sentence.end };
+    const next = await this.source.at(end).catch(() => null);
+    if (next && take === this.take) {
+      this.engine.prepare(next.spoken ?? next.text, this.settings);
+    }
   }
 
   /** Silence the current take, credit what it said, and open a new one. */

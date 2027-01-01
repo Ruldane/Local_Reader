@@ -6,6 +6,7 @@ from typing import Annotated, cast
 
 from fastapi import Depends, Request
 
+from reader.adapters.engine import Engine
 from reader.adapters.file_store import FileStore
 from reader.adapters.postgres import Stores
 from reader.adapters.postgres.connection import Pool, transaction
@@ -16,6 +17,7 @@ class Services:
     pool: Pool
     files: FileStore
     largest_upload: int
+    engine: Engine
 
 
 def services(request: Request) -> Services:

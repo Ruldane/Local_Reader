@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { Anchor } from "../../api/types";
 import { chapterAt, compare } from "../../core/places";
 import { type Sentence, sentencesOf } from "../../core/sentences";
+import type { Decorations } from "./BlockView";
 import type { LayoutProps } from "./layout";
 import styles from "./ListeningLayout.module.css";
 import { useChapter } from "./useChapter";
@@ -44,12 +45,27 @@ export function ListeningLayout(props: Props) {
             aria-current={step === 0}
             onClick={() => onListenFrom(sentence)}
           >
-            {sentence.text}
+            <Said sentence={sentence} decorations={decorations} />
           </button>
         ) : (
           <span key={step} />
         ),
       )}
     </div>
+  );
+}
+
+function Said({ sentence, decorations }: { sentence: Sentence; decorations: Decorations }) {
+  const { text, target, translations } = decorations;
+  const translated = translations.get(sentence.block)?.find((s) => s.start === sentence.start);
+  if (text === "original" || !translated) return sentence.text;
+  if (text === "translated") return <span lang={target}>{translated.text}</span>;
+  return (
+    <>
+      {sentence.text}
+      <span className={styles.translation} lang={target}>
+        {translated.text}
+      </span>
+    </>
   );
 }

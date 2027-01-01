@@ -6,6 +6,7 @@ import type { Target } from "../../api/reading";
 import type { Book, PreferenceChange, Preferences, PreferenceValues } from "../../api/types";
 import { Button, inputClass, Problem } from "../../design/controls";
 import { SidePanel } from "../../design/SidePanel";
+import { languageName, useTranslator } from "../engine/useEngine";
 import styles from "./LookPanel.module.css";
 
 interface Props {
@@ -48,6 +49,7 @@ export function LookPanel({ book, preferences, error, onChange, onClose }: Props
       ? { scope }
       : { scope, id: scope === "shelf" && shelf ? shelf.id : book.id };
   const set = (change: PreferenceChange) => onChange(target, change);
+  const translator = useTranslator(book.language);
   const layouts = book.format === "pdf" ? { ...LAYOUTS, original: "Original pages" } : LAYOUTS;
 
   /** Where a value comes from, and the way back to the inherited one. */
@@ -98,6 +100,34 @@ export function LookPanel({ book, preferences, error, onChange, onClose }: Props
             ))}
           </div>
         </Group>
+
+        {translator && values.layout !== "original" && (
+          <Group label="Language" origin={origin("text")}>
+            {translator.isReady ? (
+              <div className={styles.choices}>
+                {Object.entries({
+                  original: languageName(book.language),
+                  both: "Both",
+                  translated: languageName(translator.target),
+                }).map(([text, label]) => (
+                  <Button
+                    key={text}
+                    aria-pressed={values.text === text}
+                    className={styles.choice}
+                    onClick={() => set({ text })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <p>
+                To read this book in {languageName(translator.target)}, install the translation from
+                the library, under Settings.
+              </p>
+            )}
+          </Group>
+        )}
 
         <Group label="Color" origin={origin("theme")}>
           <div className={styles.themes}>

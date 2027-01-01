@@ -13,6 +13,7 @@ from reader.adapters.postgres.rows import DictRow
 from reader.adapters.postgres.search import SearchStore
 from reader.adapters.postgres.sessions import SessionStore
 from reader.adapters.postgres.shelves import ShelfStore
+from reader.adapters.postgres.translations import TranslationStore
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,7 @@ class Stores:
     sessions: SessionStore
     search: SearchStore
     backup: BackupStore
+    translations: TranslationStore
 
     @classmethod
     def on(cls, connection: Connection[DictRow]) -> "Stores":
@@ -39,4 +41,5 @@ class Stores:
             SessionStore(connection),
             SearchStore(connection),
             BackupStore(connection),
+            TranslationStore(connection),
         )

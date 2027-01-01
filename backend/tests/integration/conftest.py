@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from fake_engine import FakeEngine
 from fastapi.testclient import TestClient
 
 from reader.main import create_app
@@ -16,7 +17,13 @@ SERVER = os.environ.get("READER_TEST_SERVER")
 
 
 @pytest.fixture(scope="session")
-def client(tmp_path_factory) -> Iterator[TestClient]:
+def engine() -> Iterator[FakeEngine]:
+    with FakeEngine() as running:
+        yield running
+
+
+@pytest.fixture(scope="session")
+def client(tmp_path_factory, engine) -> Iterator[TestClient]:
     if not SERVER:
         pytest.skip("READER_TEST_SERVER is not set")
     name = f"reader_test_{uuid4().hex[:8]}"
@@ -29,6 +36,7 @@ def client(tmp_path_factory) -> Iterator[TestClient]:
                 migrations=Path(__file__).parents[2] / "migrations",
                 site=None,
                 allowed_hosts=("testserver",),
+                engine_url=engine.url,
             )
             with TestClient(create_app(settings)) as opened:
                 yield opened

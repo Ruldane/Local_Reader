@@ -13,6 +13,7 @@ class Settings:
     site: Path | None  # the built interface, absent during development
     allowed_hosts: tuple[str, ...]
     largest_upload: int = 300 * 1024 * 1024
+    engine_url: str | None = None  # without it, no natural voice and no translation
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -23,4 +24,5 @@ class Settings:
             migrations=Path(os.environ.get("READER_MIGRATIONS", "/app/migrations")),
             site=Path(site) if site else None,
             allowed_hosts=tuple(os.environ.get("READER_HOSTS", "localhost,127.0.0.1").split(",")),
+            engine_url=os.environ.get("READER_ENGINE_URL") or None,
         )

@@ -1,5 +1,6 @@
 /** Between what the browser drew and places in the book. Used by layouts and by selection. */
 import type { Anchor, Span } from "../../api/types";
+import { type Piece, sentenceEdge, toBook, toDrawn } from "../../core/pieces";
 import { orderedSpan, toCodePoints, toUtf16 } from "../../core/places";
 
 /** Which side of the visible area a rectangle is on, along the reading direction. */
@@ -11,13 +12,28 @@ export const blocksIn = (root: HTMLElement) => [
   ...root.querySelectorAll<HTMLElement>("[data-block]"),
 ];
 
+/** The sentences of a block drawn in translation. Empty when the book itself is drawn. */
+function piecesOf(element: HTMLElement): Piece[] {
+  let from = 0;
+  return [...element.querySelectorAll<HTMLElement>("[data-source]")].map((sentence) => {
+    const [start, end] = sentence.dataset.source!.split(":").map(Number) as [number, number];
+    const piece = { start, end, from, to: from + sentence.textContent.length };
+    from = piece.to;
+    return piece;
+  });
+}
+
 /** Where a place is drawn, or null when its block is not in this part of the page. */
 export function rectAt(root: HTMLElement, place: Anchor): DOMRect | null {
   const element = root.querySelector<HTMLElement>(`[data-block="${place.block}"]`);
   if (!element) return null;
   const length = element.textContent.length;
   if (length === 0 || "empty" in element.dataset) return element.getClientRects()[0] ?? null;
-  const offset = Math.min(toUtf16(element.textContent, place.offset), length - 1);
+  const pieces = piecesOf(element);
+  const drawn = pieces.length
+    ? toDrawn(pieces, place.offset)
+    : toUtf16(element.textContent, place.offset);
+  const offset = Math.min(drawn, length - 1);
   return characterRect(element, offset) ?? element.getClientRects()[0] ?? null;
 }
 
@@ -42,7 +58,9 @@ export function firstPlaceAfter(root: HTMLElement, isBefore: Before): Anchor | n
     }
     const wordStart = text.lastIndexOf(" ", low) + 1;
     const start = low - wordStart < 30 ? wordStart : low;
-    return { block: blockNumber(element), offset: toCodePoints(text, start) };
+    const pieces = piecesOf(element);
+    const offset = pieces.length ? toBook(pieces, start) : toCodePoints(text, start);
+    return { block: blockNumber(element), offset };
   }
   return null;
 }
@@ -81,22 +99,25 @@ export function spanOfRange(root: HTMLElement, range: Range): Span | null {
   const first = touched[0];
   const last = touched.at(-1);
   if (!first || !last) return null;
-  const start = placeIn(first, range.startContainer, range.startOffset) ?? {
-    block: blockNumber(first),
-    offset: 0,
-  };
-  const end = placeIn(last, range.endContainer, range.endOffset) ?? {
-    block: blockNumber(last),
-    offset: toCodePoints(last.textContent, last.textContent.length),
-  };
+  const start = first.contains(range.startContainer)
+    ? placeIn(first, "start", range.startContainer, range.startOffset)
+    : { block: blockNumber(first), offset: 0 };
+  const end = last.contains(range.endContainer)
+    ? placeIn(last, "end", range.endContainer, range.endOffset)
+    : placeIn(last, "end", last, last.childNodes.length);
   return orderedSpan(start, end);
 }
 
-function placeIn(element: HTMLElement, node: Node, offset: number): Anchor | null {
-  if (!element.contains(node)) return null;
+function placeIn(element: HTMLElement, edge: "start" | "end", node: Node, offset: number): Anchor {
   const before = document.createRange();
   before.selectNodeContents(element);
   before.setEnd(node, offset);
   const text = before.toString();
-  return { block: blockNumber(element), offset: toCodePoints(text, text.length) };
+  const pieces = piecesOf(element);
+  return {
+    block: blockNumber(element),
+    offset: pieces.length
+      ? sentenceEdge(pieces, text.length, edge)
+      : toCodePoints(text, text.length),
+  };
 }

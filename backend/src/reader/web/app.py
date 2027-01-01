@@ -11,11 +11,18 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
 
 from reader.domain.backup import UnreadableBackup
-from reader.domain.errors import InvalidRequest, NotFound, ReaderError, UnsupportedBook
+from reader.domain.errors import (
+    EngineUnavailable,
+    InvalidRequest,
+    NotFound,
+    ReaderError,
+    UnsupportedBook,
+)
 from reader.domain.progress import StaleProgress
 from reader.web.routes import (
     backup,
     books,
+    engine,
     health,
     highlights,
     preferences,
@@ -26,9 +33,16 @@ from reader.web.routes import (
 )
 from reader.web.schemas import ProgressOut
 
-_STATUS = {NotFound: 404, InvalidRequest: 422, UnsupportedBook: 415, UnreadableBackup: 415}
+_STATUS = {
+    NotFound: 404,
+    InvalidRequest: 422,
+    UnsupportedBook: 415,
+    UnreadableBackup: 415,
+    EngineUnavailable: 503,
+}
 _PAGE_POLICY = (
-    "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; "
+    "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
+    "style-src 'self' 'unsafe-inline'; "
     "font-src 'self' data:; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; "
     "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 )
@@ -41,7 +55,7 @@ def build_app(
 ) -> FastAPI:
     app = FastAPI(title="Local Reader", lifespan=lifespan)
     for resource in (
-        health, books, progress, highlights, sessions, shelves, preferences, search, backup,
+        health, books, progress, highlights, sessions, shelves, preferences, search, backup, engine,
     ):  # fmt: skip
         app.include_router(resource.router, prefix="/api")
 

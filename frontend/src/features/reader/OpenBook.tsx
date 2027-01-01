@@ -6,12 +6,16 @@ import type { BookDetails, HighlightColor, PreferenceChange, Preferences } from 
 import { chapterAt } from "../../core/places";
 import { Problem } from "../../design/controls";
 import { goTo as navigate } from "../../platform/navigation";
-import { canSpeak } from "../../platform/speech";
+import { canSpeak } from "../../platform/voices";
+import { useTranslator } from "../engine/useEngine";
 import { SelectionToolbar } from "../marks/SelectionToolbar";
 import { useHighlights } from "../marks/useHighlights";
 import { useSelection } from "../marks/useSelection";
 import { Player } from "../narration/Player";
 import { useNarration } from "../narration/useNarration";
+import { SelectionTranslation } from "../translation/SelectionTranslation";
+import { useTranslation } from "../translation/useTranslation";
+import type { Decorations } from "./BlockView";
 import type { LayoutProps } from "./layout";
 import { ListeningLayout } from "./ListeningLayout";
 import { MovedElsewhere, SaveProblem, UndoHighlight } from "./Notices";
@@ -63,8 +67,18 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
     onMoved: bookmarks.moveEyes,
     onShown: coverage.show,
   });
+  const translator = useTranslator(book.language);
+  const ready = translator?.isReady ? translator.target : null;
+  const text =
+    ready && values.layout !== "original" ? (values.text as Decorations["text"]) : "original";
+  const translation = useTranslation(
+    details,
+    text === "original" ? null : ready,
+    (place.shown?.start ?? place.place).block,
+  );
   const narration = useNarration({
     details,
+    translateTo: values.listen === "translated" ? ready : null,
     settings: { voice: values.voice, rate: values.rate },
     savedPlace: bookmarks.voice,
     onPlace: bookmarks.moveVoice,
@@ -119,8 +133,20 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
     () => ({
       highlights: highlights.list,
       spoken: isActive || narration.status === "paused" ? sentence : null,
+      text,
+      target: ready ?? book.language,
+      translations: translation.translations,
     }),
-    [highlights.list, isActive, narration.status, sentence],
+    [
+      highlights.list,
+      isActive,
+      narration.status,
+      sentence,
+      text,
+      ready,
+      book.language,
+      translation.translations,
+    ],
   );
   const layoutProps: LayoutProps = {
     details,
@@ -216,12 +242,14 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
         <Player
           narration={narration}
           language={book.language}
+          translator={translator}
           values={values}
           isAway={follow.isAway && values.layout !== "listening"}
           onPlay={follow.play}
           onPlayHere={follow.playHere}
           onReturn={follow.returnToVoice}
           onChange={changeEverywhere}
+          onListenTo={(listen) => onPreferences({ scope: "book", id: book.id }, { listen })}
         />
       </footer>
 
@@ -231,12 +259,26 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
           canListen={canSpeak()}
           onHighlight={(color) => void highlight(color, false)}
           onNote={() => void highlight("saffron", true)}
-          onListen={() => narrator.preview(selected.text)}
+          onListen={() =>
+            narrator.preview(selected.text, text === "translated" ? ready! : book.language)
+          }
           onReadFromHere={() => {
             const { start } = selected.span;
             clear();
             void narrator.playFrom(start);
           }}
+          translation={
+            translator &&
+            text !== "translated" && (
+              <SelectionTranslation
+                book={book.id}
+                language={book.language}
+                text={selected.text}
+                translator={translator}
+                onListen={canSpeak() ? (words) => narrator.preview(words, translator.target) : null}
+              />
+            )
+          }
           onClose={clear}
         />
       )}
@@ -258,6 +300,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
             onDone={() => setUndoable(null)}
           />
         )}
+        {!!translation.problem && <Problem error={translation.problem} />}
         {highlights.add.isError && <Problem error={highlights.add.error} />}
       </div>
     </div>

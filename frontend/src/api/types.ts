@@ -24,3 +24,5 @@ export type PreferenceValues = Schemas["ResolvedValues"];
 export type PreferenceChange = Schemas["PreferenceValues"];
 export type Scope = Schemas["Scope"];
 export type RestoreReport = Schemas["RestoreOut"];
+export type Pack = Schemas["PackOut"];
+export type Engine = Schemas["EngineOut"];

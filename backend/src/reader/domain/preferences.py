@@ -68,6 +68,8 @@ SETTINGS: Mapping[str, Setting] = {
     "voice": FreeText("", 200),
     "rate": Range(1.0, 0.5, 2.5),
     "follow": Switch(False),
+    "text": Choice("original", frozenset({"original", "both", "translated"})),
+    "listen": Choice("original", frozenset({"original", "translated"})),
 }
 
 

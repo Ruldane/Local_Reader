@@ -32,6 +32,7 @@ class NoteContent:
     sections: Sequence[CoveredSection]
     highlights: Sequence[KeptPassage]
     resume_at: str
+    is_translated: bool = False  # the key sentences are in English, whatever the book is in
 
 
 def describe_pages(pages: Iterable[int]) -> str:
@@ -88,10 +89,10 @@ def _covered(content: NoteContent) -> str:
 
 def _key_sentences(content: NoteContent) -> str:
     title = "## Key sentences"
-    if content.language != "en":
+    if content.language != "en" and not content.is_translated:
         return (
             f"{title}\n\nNot included. Notes are written in English, this book is not, "
-            "and no translation engine is installed."
+            "and its translation is not installed."
         )
     blocks = [
         f"### {_plain(s.chapter)}\n\n" + "\n".join(f"* {_plain(k)}" for k in s.key_sentences)
@@ -101,6 +102,11 @@ def _key_sentences(content: NoteContent) -> str:
     if not blocks:
         return f"{title}\n\nThe passages read were too short to extract any."
     intro = "Taken word for word from the book, chosen by word frequency. No AI was used."
+    if content.is_translated:
+        intro = (
+            "Chosen by word frequency, then translated on this PC by a small translation model. "
+            "It can be wrong: check the book before quoting."
+        )
     return "\n\n".join([title, intro, *blocks])
 
 

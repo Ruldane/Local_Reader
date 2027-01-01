@@ -62,7 +62,7 @@ beforeEach(() => {
       onPlace: (place) => places.push(place),
       onSpoken: (span) => heard.push(span),
     },
-    { voice: "", rate: 1 },
+    { voice: "", rate: 1, language: "en" },
     null,
   );
 });
@@ -146,7 +146,7 @@ test("skipping moves by one sentence in both directions", async () => {
 
 test("after three quick voice changes only the last one speaks on", async () => {
   await narrator.playFrom({ block: 0, offset: 0 });
-  for (const voice of ["a", "b", "c"]) narrator.change({ voice, rate: 1 });
+  for (const voice of ["a", "b", "c"]) narrator.change({ voice, rate: 1, language: "en" });
   await settle();
   expect(engine.spoken).toHaveLength(2);
   expect(state.status).toBe("playing");

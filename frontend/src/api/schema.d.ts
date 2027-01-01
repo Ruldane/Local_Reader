@@ -417,6 +417,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Engine */
+        get: operations["engine_api_engine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine/packs/{pack_id}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Pack
+         * @description Download a pack. This is the only route that makes anything leave for the internet.
+         */
+        post: operations["install_pack_api_engine_packs__pack_id__install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine/packs/{pack_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Pack */
+        delete: operations["remove_pack_api_engine_packs__pack_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine/voices/{pack_id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Speak */
+        post: operations["speak_api_engine_voices__pack_id__speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{book_id}/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Translate */
+        post: operations["translate_api_books__book_id__translations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -592,6 +680,13 @@ export interface components {
          * @enum {string}
          */
         CursorKind: "visual" | "audio";
+        /** EngineOut */
+        EngineOut: {
+            /** Is Running */
+            is_running: boolean;
+            /** Packs */
+            packs: components["schemas"]["PackOut"][];
+        };
         /** FinishSession */
         FinishSession: {
             /**
@@ -687,6 +782,38 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * PackOut
+         * @description A voice or a translation that can be installed.
+         */
+        PackOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "voice" | "translation";
+            /** Name */
+            name: string;
+            /** Language */
+            language: string;
+            /** Target */
+            target: string | null;
+            /** Credit */
+            credit: string;
+            /** Size */
+            size: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "absent" | "downloading" | "preparing" | "ready" | "failed";
+            /** Downloaded */
+            downloaded: number;
+            /** Problem */
+            problem: string | null;
+        };
         /** PassageIn */
         PassageIn: {
             span: components["schemas"]["SpanJson"];
@@ -719,6 +846,10 @@ export interface components {
             rate?: number | null;
             /** Follow */
             follow?: boolean | null;
+            /** Text */
+            text?: string | null;
+            /** Listen */
+            listen?: string | null;
         };
         /** PreferencesOut */
         PreferencesOut: {
@@ -772,6 +903,10 @@ export interface components {
             rate: number;
             /** Follow */
             follow: boolean;
+            /** Text */
+            text: string;
+            /** Listen */
+            listen: string;
         };
         /** RestoreOut */
         RestoreOut: {
@@ -834,6 +969,26 @@ export interface components {
         SpanJson: {
             start: components["schemas"]["AnchorJson"];
             end: components["schemas"]["AnchorJson"];
+        };
+        /** SpeechIn */
+        SpeechIn: {
+            /** Text */
+            text: string;
+        };
+        /** TranslationIn */
+        TranslationIn: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "en" | "fr";
+            /** Sentences */
+            sentences: string[];
+        };
+        /** TranslationOut */
+        TranslationOut: {
+            /** Sentences */
+            sentences: string[];
         };
         /** ValidationError */
         ValidationError: {
@@ -1852,6 +2007,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    engine_api_engine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineOut"];
+                };
+            };
+        };
+    };
+    install_pack_api_engine_packs__pack_id__install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_pack_api_engine_packs__pack_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    speak_api_engine_voices__pack_id__speech_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translate_api_books__book_id__translations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationOut"];
                 };
             };
             /** @description Validation Error */

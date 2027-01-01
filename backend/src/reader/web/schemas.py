@@ -4,7 +4,7 @@ The TypeScript types are generated from these classes: run `npm run contracts`.
 """
 
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -223,6 +223,8 @@ class PreferenceValues(Schema):
     voice: str | None = None
     rate: float | None = None
     follow: bool | None = None
+    text: str | None = None
+    listen: str | None = None
 
 
 class ResolvedValues(Schema):
@@ -236,6 +238,8 @@ class ResolvedValues(Schema):
     voice: str
     rate: float
     follow: bool
+    text: str
+    listen: str
 
 
 class PreferencesOut(Schema):
@@ -259,3 +263,39 @@ class Health(Schema):
 class RestoreOut(Schema):
     added: int
     already_there: int
+
+
+class PackOut(Schema):
+    """A voice or a translation that can be installed."""
+
+    id: str
+    kind: Literal["voice", "translation"]
+    name: str
+    language: str
+    target: str | None
+    credit: str
+    size: int
+    state: Literal["absent", "downloading", "preparing", "ready", "failed"]
+    downloaded: int
+    problem: str | None
+
+
+class EngineOut(Schema):
+    is_running: bool
+    packs: list[PackOut]
+
+
+Sentence = Annotated[str, StringConstraints(min_length=1, max_length=5_000)]
+
+
+class SpeechIn(Schema):
+    text: Sentence
+
+
+class TranslationIn(Schema):
+    target: Literal["en", "fr"]
+    sentences: list[Sentence] = Field(min_length=1, max_length=200)
+
+
+class TranslationOut(Schema):
+    sentences: list[str]

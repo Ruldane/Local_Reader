@@ -74,6 +74,15 @@ function Pages(props: PagesProps) {
     settle();
   }, [command, settle]);
 
+  // Translated text arrives little by little, and changes where pages end.
+  const { text, translations } = decorations;
+  const translatedCount = blocks.filter((block) => translations.has(block.number)).length;
+  const isFirstLook = useRef(true);
+  useLayoutEffect(() => {
+    if (!isFirstLook.current) settle();
+    isFirstLook.current = false;
+  }, [text, translatedCount, settle]);
+
   useEffect(() => {
     const observer = new ResizeObserver(() => settle());
     observer.observe(view.current!);

@@ -5,11 +5,16 @@ import type { Block, Highlight } from "../../api/types";
 import { coveredPart, lengthOf } from "../../core/places";
 import { cutIntoSegments, type Layer } from "../../core/segments";
 import type { Sentence } from "../../core/sentences";
+import type { TranslatedSentence, Translations } from "../../core/translation";
 import styles from "./BlockView.module.css";
 
 export interface Decorations {
   highlights: Highlight[];
   spoken: Sentence | null;
+  /** What the reader wants to see, and the translations made so far. */
+  text: "original" | "both" | "translated";
+  target: string;
+  translations: Translations;
 }
 
 interface Props {
@@ -26,6 +31,8 @@ export const BlockView = memo(BlockContent, (before, after) => {
   return (
     before.block === after.block &&
     before.decorations.highlights === after.decorations.highlights &&
+    before.decorations.text === after.decorations.text &&
+    before.decorations.translations.get(number) === after.decorations.translations.get(number) &&
     spokenHere(before) === spokenHere(after)
   );
 });
@@ -49,10 +56,27 @@ function BlockContent({ book, block, decorations }: Props) {
       );
     default: {
       const Tag = tagOf(block);
-      return (
+      const { text, target } = decorations;
+      const translated = decorations.translations.get(number); // the original shows until then
+      if (text === "translated" && translated)
+        return (
+          <Tag data-block={number} className={styles[kind]} lang={target}>
+            <TranslatedText block={block} sentences={translated} decorations={decorations} />
+          </Tag>
+        );
+      const original = (
         <Tag data-block={number} className={styles[kind]} dir="auto">
           <Text block={block} decorations={decorations} />
         </Tag>
+      );
+      if (text !== "both" || !translated) return original;
+      return (
+        <>
+          {original}
+          <p className={styles.translation} data-kind={kind} lang={target}>
+            {translated.map((sentence) => sentence.text).join(" ")}
+          </p>
+        </>
       );
     }
   }
@@ -76,6 +100,38 @@ function Text({ block, decorations }: { block: Block; decorations: Decorations }
         data-color={color}
       >
         {segment.text}
+      </span>
+    );
+  });
+}
+
+/** Each sentence carries its place in the book, so bookmarks and highlights stay true. */
+function TranslatedText({
+  block,
+  sentences,
+  decorations,
+}: {
+  block: Block;
+  sentences: TranslatedSentence[];
+  decorations: Decorations;
+}) {
+  const length = lengthOf(block.text);
+  return sentences.map(({ start, end, text }, index) => {
+    const highlight = decorations.highlights.findLast((candidate) => {
+      const part = coveredPart(candidate.span, block.number, length);
+      return part && part.start < end && part.end > start;
+    });
+    const { spoken } = decorations;
+    return (
+      <span
+        key={start}
+        className={styles.segment}
+        data-source={`${start}:${end}`}
+        data-spoken={(spoken?.block === block.number && spoken.start === start) || undefined}
+        data-highlight={highlight?.id}
+        data-color={highlight?.color}
+      >
+        {index < sentences.length - 1 ? `${text} ` : text}
       </span>
     );
   });
