@@ -2,12 +2,20 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from reader.domain.anchors import Span
 from reader.domain.books import Block, BookFormat
 from reader.domain.coverage import Channel
 from reader.domain.highlights import HighlightColor
+
+
+class Space(StrEnum):
+    """Two collections that never mix. A file is in the one where the reader put it."""
+
+    BOOKS = "books"
+    DOCUMENTS = "documents"
 
 
 @dataclass(frozen=True)
@@ -22,6 +30,7 @@ class BookRecord:
     cover: str | None
     imported_at: datetime
     opened_at: datetime | None
+    space: Space
 
 
 @dataclass(frozen=True)
@@ -45,6 +54,7 @@ class BlockRecord:
 class ShelfRecord:
     id: UUID
     name: str
+    space: Space
     book_ids: list[UUID]
 
 

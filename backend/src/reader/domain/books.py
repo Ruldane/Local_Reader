@@ -8,6 +8,18 @@ class BookFormat(StrEnum):
     EPUB = "epub"
     PDF = "pdf"
     TEXT = "txt"
+    MARKDOWN = "md"
+    WEB_PAGE = "html"
+    WORD = "docx"
+
+
+_OTHER_ENDINGS = {"markdown": BookFormat.MARKDOWN, "htm": BookFormat.WEB_PAGE}
+
+
+def format_of(ending: str) -> BookFormat:
+    """Raise `ValueError` for a file that Local Reader does not open."""
+    ending = ending.lower().lstrip(".")
+    return _OTHER_ENDINGS.get(ending) or BookFormat(ending)
 
 
 class BlockKind(StrEnum):

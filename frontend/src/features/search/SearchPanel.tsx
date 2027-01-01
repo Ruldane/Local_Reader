@@ -18,7 +18,7 @@ export function SearchPanel({ book, onGoTo, onClose }: Props) {
   const settled = useDeferredValue(query.trim());
   const hits = useQuery({
     queryKey: ["search", settled, book],
-    queryFn: () => search(settled, book),
+    queryFn: () => search(settled, { book }),
     enabled: settled.length >= 2,
   });
   return (

@@ -11,7 +11,7 @@ from typing import Any
 
 from reader.domain.errors import ReaderError
 
-VERSION = 2
+VERSION = 3  # 2 added translations, 3 added Word, Markdown and HTML files
 
 # In this order, because each part refers to the ones before it.
 SECTIONS = (
@@ -50,6 +50,11 @@ class RestoreReport:
     already_there: int
 
 
+def shelf_key(shelf: Mapping[str, Any]) -> str:
+    """Two shelves with the same key are the same shelf. Old backups only knew books."""
+    return f"{shelf.get('space', 'books')}/{shelf['name'].lower()}"
+
+
 def check_manifest(manifest: Manifest) -> None:
     if manifest.version > VERSION:
         raise UnreadableBackup(
@@ -68,7 +73,7 @@ class Merge:
 
     book_ids: set[str]
     digests: set[str]
-    shelves: dict[str, str]  # lower case name to id
+    shelves: dict[str, str]  # by `shelf_key`
     added_books: list[Entry] = field(default_factory=list)
     already_there: int = 0
     _new_books: set[str] = field(default_factory=set)
@@ -109,7 +114,7 @@ class Merge:
 
     def _shelf(self, entry: Entry) -> Entry | None:
         """A shelf with the same name is the same shelf."""
-        known = self.shelves.get(entry["name"].lower())
+        known = self.shelves.get(shelf_key(entry))
         if known is None and entry["id"] in self.shelves.values():
             known = entry["id"]  # renamed since the backup
         self._shelf_ids[entry["id"]] = known or entry["id"]

@@ -15,6 +15,7 @@ export type Highlight = Schemas["HighlightOut"];
 export type HighlightColor = Schemas["HighlightColor"];
 export type WordRange = Schemas["WordRangeOut"];
 export type Channel = Schemas["Channel"];
+export type Space = Schemas["Space"];
 export type Shelf = Schemas["ShelfOut"];
 export type Note = Schemas["NoteOut"];
 export type Session = Schemas["SessionOut"];

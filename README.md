@@ -1,9 +1,9 @@
 <img src="docs/images/banner.svg" alt="Local Reader, a private reading room for long books. Every page you read, every page you hear, leaves a stitch in its binding." width="100%">
 
-**Read, listen, highlight and take notes on your own books, on your own PC.**
-No account and no cloud. Everything works without AI, and AI is there if you ask for it. EPUB, PDF and plain text.
+**Read, listen, highlight and take notes on your own books and documents, on your own PC.**
+No account and no cloud. Everything works without AI, and AI is there if you ask for it. EPUB, PDF, Word, Markdown, web pages and plain text.
 
-[Start](#start) · [The thread](#the-thread) · [What you can do](#what-you-can-do) · [Who writes](#who-writes-this-pc-a-key-or-your-agent) · [Without AI](#without-ai) · [Architecture](#architecture) · [Not there yet](#not-there-yet)
+[Start](#start) · [The thread](#the-thread) · [Books and documents](#books-and-documents) · [What you can do](#what-you-can-do) · [Who writes](#who-writes-this-pc-a-key-or-your-agent) · [Without AI](#without-ai) · [Architecture](#architecture) · [Not there yet](#not-there-yet)
 
 ![The library: a pile of cloth bound books with their sewing exposed](docs/images/library.jpg)
 
@@ -45,6 +45,31 @@ Open a book and the same thread runs down the middle, where the pages are bound.
 
 ![An open book with the thread in the gutter, a spoken sentence in blue and two highlights](docs/images/reading.jpg)
 
+## Books and documents
+
+Two spaces that never mix. A novel does not sit between a report and a shopping list.
+
+![The documents: sheets of paper on a desk, each one showing how it begins](docs/images/documents.jpg)
+
+| | Books | Documents |
+| --- | --- | --- |
+| Looks like | A pile of bound books | Sheets on a desk, each showing its first lines |
+| Sorted in | Shelves | Folders |
+| Search | Books only | Documents only |
+
+A file goes to the space you are in when you add it. A PDF can be either, so its card has a button to move it to the other side. Reading, listening, notes and translation are the same in both.
+
+| File | What is read |
+| --- | --- |
+| EPUB | The whole book, with its chapters and pictures |
+| PDF | The text, with titles, lists and paragraphs found from the print. The original pages stay one click away |
+| Word, `.docx` | Titles, lists, quotes, tables, bold, italics and pictures. Headers and footnotes are left out |
+| Markdown, `.md` | All of it, and what Obsidian adds: properties, callouts, `[[links]]`, tasks |
+| Web page, `.html` | The article, without its menus, forms and scripts |
+| Text, `.txt` | As it is |
+
+A picture that is not inside the file is named and never fetched, because fetching it would tell another site what you read. An old `.doc` file has to be saved again as `.docx`.
+
 ## What you can do
 
 **Read your way.** Four layouts: an open book, a continuous scroll, one large sentence at a time, or the original pages of a PDF. Five color themes, four typefaces, and sliders for size, spacing and line length. A choice can apply to every book, to one shelf, or to this book only.
@@ -59,7 +84,7 @@ Open a book and the same thread runs down the middle, where the pages are bound.
 
 **Mark.** Select text, pick one of four colors, write a note. Each color also has its own underline, so color is never the only clue.
 
-**Find.** Search one book or the whole library. Results show the sentence, the chapter and the book, and open on the right page.
+**Find.** Search one book, all your books, or all your documents. Results show the sentence, the chapter and the book, and open on the right page.
 
 **Keep a trace.** Finish a session and get a note: what you read, key sentences, your highlights, and where to resume. Choose a folder of your Obsidian vault once, and each note lands there by itself.
 
@@ -144,7 +169,7 @@ ANTHROPIC_API_KEY=your key
 OPENAI_API_KEY=your key
 ```
 
-The key stays in that file. It is never shown in the app, saved in the library, or put in a backup. Claude Opus 5.6 requires Anthropic to keep requests for 30 days.
+The key stays in that file. It is never shown in the app, saved in the library, or put in a backup. Claude Sonnet 5.6 comes first in the list: it costs half the price of Claude Opus 5.6, which also requires Anthropic to keep requests for 30 days.
 
 **With Claude Code or Codex.** An app in Docker cannot start a program on your PC, so a small helper does it. Open a second terminal and leave it open:
 
@@ -203,7 +228,7 @@ flowchart LR
   subgraph server [Python]
     web["web<br/>HTTP routes"] --> cases["use_cases<br/>one file per action"]
     cases --> domain["domain<br/>the rules"]
-    adapters["adapters<br/>EPUB, PDF, PostgreSQL, online models"] --> domain
+    adapters["adapters<br/>file formats, PostgreSQL, online models"] --> domain
   end
   engine["engine<br/>natural voices, translation"]
   agent["Claude Code or Codex<br/>optional"]
@@ -230,7 +255,7 @@ frontend/src/
   api/          Calls to the server, with types generated from it.
 ```
 
-A [test](backend/tests/unit/test_architecture.py) fails when a rule imports a detail, or when a Python file passes 400 lines. The longest file in the project today has 312.
+A [test](backend/tests/unit/test_architecture.py) fails when a rule imports a detail, or when a Python file passes 400 lines. The longest file in the project today has 320.
 
 To see where a change goes, read [docs/architecture.md](docs/architecture.md). It follows one page turn from the key press to the database.
 
@@ -276,7 +301,7 @@ Planned, and **not** in the app today:
 
 Also good to know: in the original PDF layout you can read and turn pages, while selecting and highlighting happen in the other layouts. Protected books (DRM) are refused.
 
-The story in the screenshots, *The Last Ferry*, was written for this project and comes with the app. The other books are invented.
+The story in the screenshots, *The Last Ferry*, was written for this project and comes with the app. The other books and the documents are invented.
 
 ## Credits
 

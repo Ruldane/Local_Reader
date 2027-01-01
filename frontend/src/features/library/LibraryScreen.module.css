@@ -7,8 +7,8 @@
   padding: 1.25rem clamp(1rem, 3.5vw, 3.5rem) 0;
 }
 
-.screen[data-dropping="true"]::after {
-  content: "Drop to add to the pile";
+.screen[data-dropping]::after {
+  content: attr(data-dropping);
   position: fixed;
   inset: 1rem;
   z-index: 5;
@@ -23,7 +23,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: auto minmax(0, 26rem) auto;
+  grid-template-columns: auto auto minmax(0, 24rem) auto;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -46,6 +46,11 @@
   align-items: end;
 }
 
+.emptyShelf {
+  padding: 2rem 0 3rem;
+  color: var(--quiet);
+}
+
 .pile {
   display: grid;
   gap: 1.25rem;
@@ -59,7 +64,7 @@
 
   .search {
     grid-column: 1 / -1;
-    grid-row: 2;
+    grid-row: 3;
   }
 
   .workshop {

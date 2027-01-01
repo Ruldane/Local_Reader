@@ -31,7 +31,10 @@ export interface paths {
         /** List Books */
         get: operations["list_books_api_books_get"];
         put?: never;
-        /** Add Book */
+        /**
+         * Add Book
+         * @description A file already in the library stays where it is. The reply says in which space.
+         */
         post: operations["add_book_api_books_post"];
         delete?: never;
         options?: never;
@@ -56,6 +59,23 @@ export interface paths {
         head?: never;
         /** Change Book */
         patch: operations["change_book_api_books__book_id__patch"];
+        trace?: never;
+    };
+    "/api/books/{book_id}/space": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move Book */
+        put: operations["move_book_api_books__book_id__space_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/books/{book_id}/chapters/{number}": {
@@ -724,6 +744,8 @@ export interface components {
              * Format: binary
              */
             file: string;
+            /** @default books */
+            space: components["schemas"]["Space"];
         };
         /** Body_restore_backup_api_backup_restore_post */
         Body_restore_backup_api_backup_restore_post: {
@@ -756,10 +778,10 @@ export interface components {
          * BookFormat
          * @enum {string}
          */
-        BookFormat: "epub" | "pdf" | "txt";
+        BookFormat: "epub" | "pdf" | "txt" | "md" | "html" | "docx";
         /**
          * BookOnPileOut
-         * @description A book in the library, with what its spine shows.
+         * @description A book or a document in the library, with what shows from outside.
          */
         BookOnPileOut: {
             /**
@@ -787,6 +809,7 @@ export interface components {
             imported_at: string;
             /** Opened At */
             opened_at: string | null;
+            space: components["schemas"]["Space"];
             /**
              * Eyes At
              * @description Words before the reading bookmark
@@ -799,6 +822,11 @@ export interface components {
             voice_at: number | null;
             /** Coverage */
             coverage: components["schemas"]["WordRangeOut"][];
+            /**
+             * Opening
+             * @description The first words of a document. Empty for a book
+             */
+            opening: string;
         };
         /** BookOut */
         BookOut: {
@@ -827,6 +855,7 @@ export interface components {
             imported_at: string;
             /** Opened At */
             opened_at: string | null;
+            space: components["schemas"]["Space"];
         };
         /** BookmarksOut */
         BookmarksOut: {
@@ -1233,6 +1262,13 @@ export interface components {
         ShelfIn: {
             /** Name */
             name: string;
+            /** @default books */
+            space: components["schemas"]["Space"];
+        };
+        /** ShelfName */
+        ShelfName: {
+            /** Name */
+            name: string;
         };
         /** ShelfOut */
         ShelfOut: {
@@ -1243,8 +1279,19 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            space: components["schemas"]["Space"];
             /** Book Ids */
             book_ids: string[];
+        };
+        /**
+         * Space
+         * @description Two collections that never mix. A file is in the one where the reader put it.
+         * @enum {string}
+         */
+        Space: "books" | "documents";
+        /** SpaceIn */
+        SpaceIn: {
+            space: components["schemas"]["Space"];
         };
         /** SpanJson */
         SpanJson: {
@@ -1472,6 +1519,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BookChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_book_api_books__book_id__space_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceIn"];
             };
         };
         responses: {
@@ -2012,7 +2094,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ShelfIn"];
+                "application/json": components["schemas"]["ShelfName"];
             };
         };
         responses: {
@@ -2247,6 +2329,7 @@ export interface operations {
             query: {
                 q: string;
                 book?: string | null;
+                space?: components["schemas"]["Space"] | null;
             };
             header?: never;
             path?: never;

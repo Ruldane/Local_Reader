@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from reader.web.dependencies import StoresDep
-from reader.web.schemas import ShelfIn, ShelfOut
+from reader.web.schemas import ShelfIn, ShelfName, ShelfOut
 
 router = APIRouter(prefix="/shelves", tags=["shelves"])
 
@@ -15,11 +15,11 @@ def list_shelves(stores: StoresDep) -> list[ShelfOut]:
 
 @router.post("", status_code=201)
 def add_shelf(body: ShelfIn, stores: StoresDep) -> ShelfOut:
-    return ShelfOut.model_validate(stores.shelves.add(body.name))
+    return ShelfOut.model_validate(stores.shelves.add(body.name, body.space))
 
 
 @router.patch("/{shelf_id}", status_code=204)
-def rename_shelf(shelf_id: UUID, body: ShelfIn, stores: StoresDep) -> None:
+def rename_shelf(shelf_id: UUID, body: ShelfName, stores: StoresDep) -> None:
     stores.shelves.rename(shelf_id, body.name)
 
 

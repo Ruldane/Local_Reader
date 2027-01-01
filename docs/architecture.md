@@ -10,7 +10,7 @@ Code points inward. A file may import from its own layer or from a layer further
 | --- | --- | --- |
 | `domain` | Decisions: is this page read, which bookmark wins, which sentence matters | Standard Python only |
 | `use_cases` | The order of steps for one action | `domain`, and the ports it declares |
-| `adapters` | EPUB, PDF, text, PostgreSQL, files | `domain`, and its library |
+| `adapters` | One reader per file format, PostgreSQL, files | `domain`, and its library |
 | `web` | HTTP requests and replies | Everything |
 
 `use_cases/ports.py` says what a use case needs from storage, in reading words (`lock`, `save`, `last_finished_at`). The PostgreSQL adapters provide it. `web/dependencies.py` joins the two and opens one transaction per request, so an action is saved whole or not at all.
@@ -70,6 +70,12 @@ With an API key the path is the same, without the helper: `use_cases/write_onlin
 
 **Anchor.** A place in a book is a block number and a character offset, not a page number. Pages change with the text size, anchors do not. Bookmarks, highlights, search results and narration all use them.
 
+**Space.** `books` or `documents`, chosen by the reader and never guessed from the format, because a PDF can be either. Shelves belong to one space, so moving a file takes it off its shelves. Everything else ignores the space: a document is read, heard and noted exactly like a book.
+
+**Blocks.** Every format ends as the same few kinds of block: title, paragraph, item, quote, code, picture. Word and Markdown first become plain markup and then pass through `markup.py`, the only door, which drops scripts and every unknown tag. For a PDF, `domain/page_text.py` finds titles, lists and paragraphs from the size and the spacing of the lines.
+
+**Short chapters.** A chapter opens on a fresh page, so `gather_short_parts` in `domain/headings.py` keeps short sections together. Otherwise a one page note would take ten.
+
 **Two bookmarks.** `visual` and `audio` are separate. Moving one never moves the other, unless "Turn pages with the voice" is on. Turning a page by hand pauses that, and "Return to the voice" brings it back.
 
 **Revision.** Every bookmark counts its moves. A window that saves with an old number gets a 409 and the current place, and the reader chooses. Each move also has its own id, so sending it twice is harmless.
@@ -88,7 +94,8 @@ With an API key the path is the same, without the helper: `use_cases/write_onlin
 
 | You want to | Touch |
 | --- | --- |
-| Open a new format | A new file in `adapters/documents`, and its entry where formats are listed |
+| Open a new format | A new file in `adapters/documents`, its entry in `__init__.py` there and in `BookFormat`, `ACCEPTED` in `frontend/src/core/spaces.ts`, and the `CHECK` on `books.format` in a migration |
+| Change how the two spaces look or what they say | `frontend/src/core/spaces.ts`, then `Pile` or `Sheets` in `features/library` |
 | Change what counts as read | `domain/coverage.py` |
 | Change the session note made by rules | `domain/session_note.py` |
 | Change how summaries are written | `adapters/guides/summary.md`, the instructions every writer gets |

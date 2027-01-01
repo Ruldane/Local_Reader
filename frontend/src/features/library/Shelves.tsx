@@ -2,22 +2,25 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { addShelf, removeShelf } from "../../api/library";
-import type { Shelf } from "../../api/types";
+import type { Shelf, Space } from "../../api/types";
+import { SPACES } from "../../core/spaces";
 import { Button, Field, Problem } from "../../design/controls";
 import styles from "./Shelves.module.css";
 
 interface Props {
+  space: Space;
   shelves: Shelf[];
   current: string | null;
   onChange(shelf: string | null): void;
 }
 
-export function Shelves({ shelves, current, onChange }: Props) {
+export function Shelves({ space, shelves, current, onChange }: Props) {
+  const words = SPACES[space];
   const queries = useQueryClient();
   const refresh = () => queries.invalidateQueries({ queryKey: ["shelves"] });
   const [isNaming, setNaming] = useState(false);
   const adding = useMutation({
-    mutationFn: addShelf,
+    mutationFn: (name: string) => addShelf(name, space),
     onSuccess: async (shelf) => {
       await refresh();
       setNaming(false);
@@ -39,9 +42,9 @@ export function Shelves({ shelves, current, onChange }: Props) {
 
   return (
     <div className={styles.shelves}>
-      <div className={styles.row} role="group" aria-label="Shelves">
+      <div className={styles.row} role="group" aria-label={words.list}>
         <Button look="plain" aria-pressed={current === null} onClick={() => onChange(null)}>
-          All books
+          {words.all}
         </Button>
         {shelves.map((shelf) => (
           <Button
@@ -55,7 +58,7 @@ export function Shelves({ shelves, current, onChange }: Props) {
         ))}
         {!isNaming && (
           <Button look="plain" className={styles.quiet} onClick={() => setNaming(true)}>
-            New shelf
+            {words.newShelf}
           </Button>
         )}
         {current && (
@@ -63,19 +66,19 @@ export function Shelves({ shelves, current, onChange }: Props) {
             look="plain"
             className={styles.quiet}
             onClick={() => removing.mutate(current)}
-            title="The books stay in the library"
+            title={`Every ${words.one} stays in the library`}
           >
-            Take this shelf down
+            {words.takeDown}
           </Button>
         )}
       </div>
       {isNaming && (
         <form className={styles.form} onSubmit={submit}>
           <Field
-            label="Shelf name"
+            label={`${words.shelf} name`}
             hideLabel
             name="name"
-            placeholder="Shelf name"
+            placeholder={`${words.shelf} name`}
             required
             autoFocus
           />

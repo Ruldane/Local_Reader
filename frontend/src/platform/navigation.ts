@@ -1,7 +1,9 @@
-/** Two screens, two kinds of address: `/` and `/book/<id>`. */
+/** The addresses: `/` for books, `/documents`, and `/book/<id>` for either one, open. */
 import { useSyncExternalStore } from "react";
+import type { Space } from "../api/types";
 
-export type Route = { screen: "library" } | { screen: "book"; id: string; block: number | null };
+export type Route =
+  { screen: "library"; space: Space } | { screen: "book"; id: string; block: number | null };
 
 const CHANGED = "reader:navigate";
 
@@ -15,9 +17,12 @@ export const bookPath = (id: string, block?: number) =>
 
 export function useRoute(): Route {
   const address = useSyncExternalStore(subscribe, () => location.pathname + location.search);
-  const { pathname, searchParams } = new URL(address, location.origin);
+  return routeOf(new URL(address, location.origin));
+}
+
+export function routeOf({ pathname, searchParams }: URL): Route {
   const id = /^\/book\/([\w-]+)$/.exec(pathname)?.[1];
-  if (!id) return { screen: "library" };
+  if (!id) return { screen: "library", space: pathname === "/documents" ? "documents" : "books" };
   const block = Number.parseInt(searchParams.get("at") ?? "", 10);
   return { screen: "book", id, block: Number.isNaN(block) ? null : block };
 }

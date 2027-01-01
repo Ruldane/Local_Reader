@@ -1,14 +1,13 @@
 """EPUB files to books."""
 
 import dataclasses
-import hashlib
 import zipfile
 from pathlib import Path
 
 from reader.adapters.documents.epub_package import EpubArchive, Package, read_package, resolve
-from reader.adapters.documents.images import image_extension
+from reader.adapters.documents.images import ImageShelf
 from reader.adapters.documents.markup import parse_markup
-from reader.domain.books import Asset, Block, BlockKind, ParsedBook
+from reader.domain.books import Block, BlockKind, ParsedBook
 from reader.domain.chapters import split_chapters
 from reader.domain.errors import UnsupportedBook
 from reader.domain.language import guess_language, primary_language
@@ -24,7 +23,7 @@ def parse_epub(path: Path, fallback_title: str) -> ParsedBook:
 
 def _read_book(archive: EpubArchive, fallback_title: str) -> ParsedBook:
     package = read_package(archive)
-    images = _ImageShelf(archive)
+    images = _EpubImages(archive)
     blocks: list[Block] = []
     document_starts: dict[str, int] = {}
     fragment_starts: dict[tuple[str, str], int] = {}
@@ -40,7 +39,7 @@ def _read_book(archive: EpubArchive, fallback_title: str) -> ParsedBook:
         raise UnsupportedBook("This EPUB contains no readable text.")
 
     sample = " ".join(block.text for block in blocks[:200])
-    cover = images.keep(package.cover) if package.cover else None
+    cover = images.keep_file(package.cover) if package.cover else None
     return ParsedBook(
         title=package.title or fallback_title,
         author=package.author,
@@ -64,12 +63,10 @@ def _chapter_starts(
     return starts or [(index, "") for index in documents.values()]
 
 
-class _ImageShelf:
-    """Keeps each image once, under a name made from its content."""
-
+class _EpubImages(ImageShelf):
     def __init__(self, archive: EpubArchive) -> None:
+        super().__init__()
         self._archive = archive
-        self.assets: dict[str, Asset] = {}
 
     def attach(self, document: str, blocks: list[Block]) -> list[Block]:
         """Point image blocks at kept assets. The list keeps its length: anchors count on it."""
@@ -78,16 +75,8 @@ class _ImageShelf:
     def _attach_one(self, document: str, block: Block) -> Block:
         if block.kind is not BlockKind.IMAGE:
             return block
-        name = self.keep(resolve(document, block.asset or ""))
+        name = self.keep_file(resolve(document, block.asset or ""))
         return dataclasses.replace(block, asset=name) if name else Block(BlockKind.DIVIDER)
 
-    def keep(self, path: str) -> str | None:
-        if path not in self._archive:
-            return None
-        content = self._archive.read(path)
-        extension = image_extension(content)
-        if extension is None:
-            return None
-        name = f"{hashlib.sha256(content).hexdigest()[:24]}.{extension}"
-        self.assets.setdefault(name, Asset(name, content))
-        return name
+    def keep_file(self, path: str) -> str | None:
+        return self.keep(self._archive.read(path)) if path in self._archive else None

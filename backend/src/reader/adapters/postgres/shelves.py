@@ -7,9 +7,9 @@ from psycopg.errors import ForeignKeyViolation, UniqueViolation
 
 from reader.adapters.postgres.rows import DictRow
 from reader.domain.errors import InvalidRequest, NotFound
-from reader.domain.library import ShelfRecord
+from reader.domain.library import ShelfRecord, Space
 
-_TAKEN = "A shelf with this name already exists."
+_TAKEN = "This name is already taken."
 
 
 class ShelfStore:
@@ -18,18 +18,20 @@ class ShelfStore:
 
     def all(self) -> list[ShelfRecord]:
         rows = self._db.execute(
-            """SELECT s.id, s.name,
+            """SELECT s.id, s.name, s.space,
                       coalesce(array_agg(b.book_id ORDER BY b.added_at)
                                FILTER (WHERE b.book_id IS NOT NULL), '{}') AS book_ids
                FROM shelves s LEFT JOIN shelf_books b ON b.shelf_id = s.id
                GROUP BY s.id ORDER BY lower(s.name)"""
         )
-        return [ShelfRecord(**row) for row in rows]
+        return [ShelfRecord(**{**row, "space": Space(row["space"])}) for row in rows]
 
-    def add(self, name: str) -> ShelfRecord:
-        shelf = ShelfRecord(uuid4(), name, [])
+    def add(self, name: str, space: Space) -> ShelfRecord:
+        shelf = ShelfRecord(uuid4(), name, space, [])
         try:
-            self._db.execute("INSERT INTO shelves (id, name) VALUES (%s, %s)", [shelf.id, name])
+            self._db.execute(
+                "INSERT INTO shelves (id, name, space) VALUES (%s, %s, %s)", [shelf.id, name, space]
+            )
         except UniqueViolation as error:
             raise InvalidRequest(_TAKEN) from error
         return shelf

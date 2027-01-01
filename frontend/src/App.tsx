@@ -15,7 +15,7 @@ export function App() {
     if (route.screen === "library" && theme) document.documentElement.dataset.theme = theme;
   }, [route.screen, theme]);
 
-  if (route.screen === "library") return <LibraryScreen />;
+  if (route.screen === "library") return <LibraryScreen key={route.space} space={route.space} />;
   return (
     <Suspense fallback={null}>
       <BookScreen key={route.id} id={route.id} openAt={route.block} />

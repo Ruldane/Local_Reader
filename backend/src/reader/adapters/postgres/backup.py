@@ -9,7 +9,7 @@ from psycopg.errors import DataError, IntegrityError
 from psycopg.sql import SQL, Identifier
 
 from reader.adapters.postgres.rows import DictRow
-from reader.domain.backup import SECTIONS, Entry, UnreadableBackup
+from reader.domain.backup import SECTIONS, Entry, UnreadableBackup, shelf_key
 
 _BATCH = 500
 
@@ -49,8 +49,8 @@ class BackupStore:
         return {str(row["id"]): row["file_digest"] for row in rows}
 
     def shelf_names(self) -> dict[str, str]:
-        rows = self._db.execute("SELECT id, lower(name) AS name FROM shelves")
-        return {row["name"]: str(row["id"]) for row in rows}
+        rows = self._db.execute("SELECT id, name, space FROM shelves")
+        return {shelf_key(row): str(row["id"]) for row in rows}
 
     def _columns(self, section: str) -> dict[str, bool]:
         """Every column, and whether PostgreSQL fills it by itself."""

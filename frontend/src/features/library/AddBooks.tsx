@@ -2,6 +2,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, useRef, useState } from "react";
 import { addBook } from "../../api/library";
+import type { Space } from "../../api/types";
+import { ACCEPTED, SPACES } from "../../core/spaces";
 import { Button } from "../../design/controls";
 
 export interface Adding {
@@ -19,7 +21,7 @@ export interface Adding {
 
 const SAMPLE = "the-last-ferry.txt";
 
-export function useAddBooks(): Adding {
+export function useAddBooks(space: Space): Adding {
   const queries = useQueryClient();
   const [current, setCurrent] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
@@ -30,7 +32,12 @@ export function useAddBooks(): Adding {
     for (const file of files) {
       setCurrent(file.name);
       try {
-        await addBook(file);
+        const book = await addBook(file, space);
+        if (book.space !== space)
+          setProblems((known) => [
+            ...known,
+            `${file.name} is already in ${SPACES[book.space].name}. Its card can move it here.`,
+          ]);
       } catch (error) {
         setProblems((known) => [...known, `${file.name}: ${(error as Error).message}`]);
       }
@@ -68,7 +75,7 @@ export function useAddBooks(): Adding {
   };
 }
 
-export function AddBooks({ adding }: { adding: Adding }) {
+export function AddBooks({ adding, space }: { adding: Adding; space: Space }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div aria-live="polite">
@@ -77,14 +84,14 @@ export function AddBooks({ adding }: { adding: Adding }) {
         type="file"
         hidden
         multiple
-        accept=".epub,.pdf,.txt"
+        accept={ACCEPTED}
         onChange={(event) => {
           void adding.add([...(event.target.files ?? [])]);
           event.target.value = "";
         }}
       />
       <Button look="primary" disabled={!!adding.current} onClick={() => input.current?.click()}>
-        {adding.current ? `Adding ${shorten(adding.current)}` : "Add books"}
+        {adding.current ? `Adding ${shorten(adding.current)}` : SPACES[space].add}
       </Button>
     </div>
   );

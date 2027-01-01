@@ -77,11 +77,11 @@ function EmptyBench({ adding }: { adding: Adding }) {
     <section className={styles.empty}>
       <h2 className={styles.title}>The bench is clear.</h2>
       <p>
-        Drop an EPUB, PDF or text file here. It is copied into a private library on this PC and is
-        never sent anywhere.
+        Drop an EPUB, a PDF or a text file here. It is copied into a private library on this PC and
+        is never sent anywhere.
       </p>
       <div className={styles.actions}>
-        <AddBooks adding={adding} />
+        <AddBooks adding={adding} space="books" />
         <Button disabled={!!adding.current} onClick={() => void adding.addSample()}>
           Try the sample story
         </Button>

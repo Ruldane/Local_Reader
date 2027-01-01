@@ -17,10 +17,11 @@ from reader.domain.books import (
     count_words,
 )
 from reader.domain.errors import NotFound
-from reader.domain.library import BlockRecord, BookRecord, ChapterRecord
+from reader.domain.library import BlockRecord, BookRecord, ChapterRecord, Space
 
 _COLUMNS = (
-    "id, title, author, language, format, word_count, block_count, cover, imported_at, opened_at"
+    "id, title, author, language, format, word_count, block_count, cover, imported_at, opened_at, "
+    "space"
 )
 _SEARCH_CONFIGS = {
     "da": "danish", "de": "german", "en": "english", "es": "spanish", "fi": "finnish",
@@ -53,16 +54,35 @@ class BookStore:
         row = self._db.execute("SELECT id FROM books WHERE file_digest = %s", [digest]).fetchone()
         return row["id"] if row else None
 
+    def openings(self) -> dict[UUID, str]:
+        """The first words of each document, which a sheet of paper shows and a spine cannot."""
+        rows = self._db.execute(
+            """SELECT b.id, first.text FROM books b, LATERAL (
+                   SELECT left(string_agg(t.text, E'\n' ORDER BY t.number), 480) AS text
+                   FROM (SELECT number, text FROM blocks
+                         WHERE book_id = b.id AND kind IN ('paragraph', 'quote', 'item')
+                           AND text <> ''
+                         ORDER BY number LIMIT 8) t) first
+               WHERE b.space = 'documents' AND first.text IS NOT NULL"""
+        )
+        return {row["id"]: row["text"] for row in rows}
+
     def add(
-        self, book_id: UUID, book: ParsedBook, book_format: BookFormat, file_name: str, digest: str
+        self,
+        book_id: UUID,
+        book: ParsedBook,
+        book_format: BookFormat,
+        file_name: str,
+        digest: str,
+        space: Space,
     ) -> None:
         self._db.execute(
             """INSERT INTO books (id, title, author, language, format, file_name, file_digest,
-                                  word_count, block_count, cover)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                                  word_count, block_count, cover, space)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             [
                 book_id, book.title, book.author, book.language, book_format, file_name, digest,
-                book.word_count, sum(len(c.blocks) for c in book.chapters), book.cover,
+                book.word_count, sum(len(c.blocks) for c in book.chapters), book.cover, space,
             ],
         )  # fmt: skip
         self._add_text(book_id, book)
@@ -101,6 +121,15 @@ class BookStore:
         self._db.execute(
             "UPDATE books SET title = %s, author = %s WHERE id = %s", [title, author, book_id]
         )
+
+    def move(self, book_id: UUID, space: Space) -> None:
+        """Shelves belong to one space, so the book leaves the ones it stood on."""
+        self._db.execute(
+            """DELETE FROM shelf_books WHERE book_id = %s
+               AND shelf_id IN (SELECT id FROM shelves WHERE space <> %s)""",
+            [book_id, space],
+        )
+        self._db.execute("UPDATE books SET space = %s WHERE id = %s", [space, book_id])
 
     def mark_opened(self, book_id: UUID) -> None:
         self._db.execute("UPDATE books SET opened_at = now() WHERE id = %s", [book_id])
@@ -150,7 +179,7 @@ class BookStore:
 
 
 def _to_book(row: DictRow) -> BookRecord:
-    return BookRecord(**{**row, "format": BookFormat(row["format"])})
+    return BookRecord(**{**row, "format": BookFormat(row["format"]), "space": Space(row["space"])})
 
 
 def _to_block(row: DictRow) -> BlockRecord:

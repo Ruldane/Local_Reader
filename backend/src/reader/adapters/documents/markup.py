@@ -4,6 +4,7 @@ Only text, headings, emphasis and images survive. Scripts, styles, links and eve
 tag are dropped here, so nothing a book contains can run in the reader.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
@@ -24,6 +25,9 @@ _MARKS = {
     "b": MarkStyle.STRONG,
 }
 
+_LONGEST_CELL = 80  # a longer one is text laid out with a table, and keeps its paragraphs
+_CELL_GAP = "  "
+
 
 @dataclass
 class MarkupResult:
@@ -33,8 +37,9 @@ class MarkupResult:
     anchors: dict[str, int] = field(default_factory=dict)
 
 
-def parse_markup(markup: str) -> MarkupResult:
-    builder = _BlockBuilder()
+def parse_markup(markup: str, leave_out: Collection[str] = ()) -> MarkupResult:
+    """`leave_out` names more tags to drop, with everything inside them."""
+    builder = _BlockBuilder({*_IGNORED, *leave_out})
     builder.feed(markup)
     builder.close()
     builder.flush()
@@ -42,17 +47,21 @@ def parse_markup(markup: str) -> MarkupResult:
 
 
 class _BlockBuilder(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, ignored: Collection[str]) -> None:
         super().__init__(convert_charrefs=True)
+        self._ignored = ignored
         self.result = MarkupResult()
         self._text = ""
         self._marks: list[Mark] = []
         self._open_marks: list[tuple[str, int]] = []
         self._containers: list[str] = []
         self._ignored_depth = 0
+        self._rows: list[int] = []  # the block where each open table row starts
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in _IGNORED:
+        if tag == "body":
+            self._ignored_depth = 0  # a page may open its body without closing its head
+        if tag in self._ignored:
             self._ignored_depth += 1
         if self._ignored_depth:
             return
@@ -60,6 +69,8 @@ class _BlockBuilder(HTMLParser):
         if tag in _BREAKS_BLOCK:
             self.flush()
             self._containers.append(tag)
+        if tag == "tr":
+            self._rows.append(len(self.result.blocks))
         if identifier := values.get("id"):
             self.result.anchors.setdefault(identifier, len(self.result.blocks))
         if tag in _MARKS:
@@ -72,14 +83,14 @@ class _BlockBuilder(HTMLParser):
             alt = " ".join((values.get("alt") or "").split())
             self._add(Block(BlockKind.IMAGE, alt, asset=values["src"]))
         elif tag in {"td", "th"} and self._text.strip():
-            self._text += "  "
+            self._text += _CELL_GAP
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
         self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in _IGNORED:
+        if tag in self._ignored:
             self._ignored_depth = max(0, self._ignored_depth - 1)
             return
         if self._ignored_depth:
@@ -91,6 +102,8 @@ class _BlockBuilder(HTMLParser):
             if tag in self._containers:
                 while self._containers.pop() != tag:
                     pass
+            if tag == "tr" and self._rows:
+                self._join_cells(self._rows.pop())
 
     def handle_data(self, data: str) -> None:
         if self._ignored_depth:
@@ -121,6 +134,23 @@ class _BlockBuilder(HTMLParser):
         self._text = ""
         self._marks = []
         self._open_marks = [(tag, 0) for tag in reopened]
+
+    def _join_cells(self, start: int) -> None:
+        """Word and many sites put a paragraph in every cell. A short row is still one line."""
+        cells = self.result.blocks[start:]
+        if len(cells) < 2 or any(
+            cell.kind is not BlockKind.PARAGRAPH or len(cell.text) > _LONGEST_CELL for cell in cells
+        ):
+            return
+        text = ""
+        marks: list[Mark] = []
+        for cell in cells:
+            text += _CELL_GAP if text else ""
+            marks += [Mark(m.start + len(text), m.end + len(text), m.style) for m in cell.marks]
+            text += cell.text
+        self.result.blocks[start:] = [Block(BlockKind.PARAGRAPH, text, tuple(marks))]
+        for name, block in self.result.anchors.items():
+            self.result.anchors[name] = min(block, start)
 
     def _add(self, block: Block) -> None:
         self.flush()
