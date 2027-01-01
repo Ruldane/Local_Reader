@@ -1,11 +1,16 @@
-"""The HTTP side. Only the reader can reach it: compose.yaml publishes no port."""
+"""The HTTP side. Only the reader may use it.
+
+In Docker no port is published. Directly on a PC, a web page could knock on any port, so each
+request has to carry the word that `npm start` invents and gives to the reader.
+"""
 
 import os
 from collections.abc import Callable
 from pathlib import Path
+from secrets import compare_digest
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from engine import models
@@ -39,7 +44,13 @@ class Sentences(BaseModel):
 
 
 def create_app(installer: Installer | None = None, workshop: Workshop | None = None) -> FastAPI:
-    app = FastAPI(title="Local Reader engine")
+    key = os.environ.get("ENGINE_KEY", "")
+
+    def check_key(x_engine_key: Annotated[str, Header()] = "") -> None:
+        if not compare_digest(x_engine_key.encode(), key.encode()):
+            raise HTTPException(403, "Only Local Reader may ask this.")
+
+    app = FastAPI(title="Local Reader engine", dependencies=[Depends(check_key)])
     packs = installer or Installer(Path(os.environ.get("ENGINE_PACKS", "/data/packs")), prepare)
     work = workshop or Workshop()
 

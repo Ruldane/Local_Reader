@@ -18,7 +18,7 @@ export function EngineSection() {
       about={
         isRunning
           ? "Optional. Each one is a small AI model that runs on this PC, without internet once installed. No text ever leaves it."
-          : "The engine for natural voices and translation is not running. Everything else works. Run npm start to bring it back."
+          : "The engine for natural voices and translation is not running. Everything else works. Start Local Reader again to bring it back."
       }
     >
       {isRunning && (

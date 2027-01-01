@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { portIn } from "./app.mjs";
 import { choose, describe } from "./languages.mjs";
 
 const PACKS = [
@@ -13,12 +12,6 @@ const PACKS = [
     state: "absent",
   },
 ];
-
-test("the port comes from the settings file", () => {
-  assert.equal(portIn(""), "4400");
-  assert.equal(portIn("ANTHROPIC_API_KEY=x\nREADER_PORT=4500\n"), "4500");
-  assert.equal(portIn("# READER_PORT=4500"), "4400");
-});
 
 test("the size is shown before anything is downloaded", () => {
   assert.match(describe(PACKS[0]), /installed$/);

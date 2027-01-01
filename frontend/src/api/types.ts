@@ -32,3 +32,5 @@ export type WriterChoice = Schemas["OptionsIn"];
 export type WriterOptions = Schemas["OptionsOut"];
 export type WritingRequest = Schemas["RequestOut"];
 export type Material = Schemas["MaterialOut"];
+export type DriveFile = Schemas["DriveFileOut"];
+export type Drive = Schemas["DriveOut"];

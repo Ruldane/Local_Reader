@@ -19,7 +19,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from reader.adapters.guides import read_guide
 from reader.adapters.online.shapes import SummaryShape, TranslatedShape
-from reader.adapters.postgres import Stores
+from reader.adapters.sqlite import Stores
 from reader.domain.errors import InvalidRequest, ReaderError
 from reader.domain.material import cut_in_parts, write_material
 from reader.domain.requests import RequestState, WritingRequest, cut_in_batches, write_batch

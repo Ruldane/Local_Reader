@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { AGENTS, cleaned, lastLine, taskFor } from "./agents.mjs";
+import { AGENTS, lastLine, taskFor } from "./agents.mjs";
+import { cleaned } from "./programs.mjs";
 
 test("Claude Code gets the tools of Local Reader and no other", () => {
   const folder = mkdtempSync(join(tmpdir(), "agents-test-"));

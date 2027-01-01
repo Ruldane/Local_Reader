@@ -9,7 +9,7 @@ No account and no cloud. Everything works without AI, and AI is there if you ask
 
 ## Start
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), running, and [Node.js](https://nodejs.org) 24 for the short commands.
+You need [Python](https://www.python.org/downloads/) 3.13 or 3.14 and [Node.js](https://nodejs.org) 24 or later. No Docker and no database to install.
 
 ```powershell
 git clone https://github.com/Ruldane/Local_Reader.git
@@ -17,9 +17,28 @@ cd Local_Reader
 npm start
 ```
 
-The first start downloads and builds everything, so give it a few minutes. Then open **http://127.0.0.1:4400**, drop a book on the page, or press **Try the sample story**.
+The first start downloads what it needs, which takes a minute or two. Then open **http://127.0.0.1:4400**, drop a book on the page, or press **Try the sample story**.
 
-`npm stop` stops it. Your books stay.
+`npm stop` stops it. Your books stay. After a restart of the PC, run `npm start` again.
+
+### Or with Docker
+
+The same app, with nothing installed on the PC but [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Node.js:
+
+```powershell
+npm run docker
+```
+
+| | `npm start` | `npm run docker` |
+| --- | --- | --- |
+| Needs | Python and Node.js | Docker Desktop, running, and Node.js |
+| Stop | `npm stop` | `npm run docker:stop` |
+| After a restart of the PC | Start it again | Comes back with Docker |
+| Claude Code and Codex | Found by itself | `npm run agents` in a second terminal |
+| The **From Drive** button | Yes | No, choose Drive in the window of **Add books** |
+| Your books | `LocalReader`, in your user folder | The volume `local-reader_books` |
+
+Use one at a time: both answer at the same address. Each has its own library, and a [backup](#your-books-stay-yours) moves the books from one to the other.
 
 **Voices and translation** are optional. Install them in the app, in Settings, or with `npm run languages`, which lists them with their size.
 
@@ -69,6 +88,14 @@ A file goes to the space you are in when you add it. A PDF can be either, so its
 | Text, `.txt` | As it is |
 
 A picture that is not inside the file is named and never fetched, because fetching it would tell another site what you read. An old `.doc` file has to be saved again as `.docx`.
+
+### From Google Drive
+
+**From Drive** lists the books and documents of your Google Drive. Press **Add** and the book is in your library: no download by hand, no password, no access to grant.
+
+It reads the folder that [Google Drive for desktop](https://www.google.com/drive/download/) puts on your PC, so that program has to be installed and signed in. Local Reader only reads there. It keeps its own copy of what you add, because it needs the book to open it, search it and read it aloud without internet.
+
+Google Docs are not files, so save one as Word or PDF first.
 
 ## What you can do
 
@@ -162,7 +189,7 @@ Settings has one choice for summaries and another for translations. **This PC** 
 
 **Choosing sends nothing.** Each summary and each chapter starts with its own click. "See what is sent" shows the exact text first.
 
-**With an API key.** Create a file named `.env` in this folder, add one line or both, then run `npm start`:
+**With an API key.** Create a file named `.env` in this folder, add one line or both, then start the app again:
 
 ```text
 ANTHROPIC_API_KEY=your key
@@ -171,13 +198,9 @@ OPENAI_API_KEY=your key
 
 The key stays in that file. It is never shown in the app, saved in the library, or put in a backup. Claude Sonnet 5.6 comes first in the list: it costs half the price of Claude Opus 5.6, which also requires Anthropic to keep requests for 30 days.
 
-**With Claude Code or Codex.** An app in Docker cannot start a program on your PC, so a small helper does it. Open a second terminal and leave it open:
+**With Claude Code or Codex.** Install one and sign in to it, then run `npm start`. One click in the app starts your agent. An app in Docker cannot start a program on your PC, so there you also run `npm run agents` in a second terminal, and leave it open.
 
-```powershell
-npm run agents
-```
-
-From then on, one click in the app starts your agent. It gets this one task, the tools of Local Reader, and no others: it cannot read your files. You can also connect an agent by hand and ask it to "do the requests waiting in Local Reader":
+Your agent works alone. It gets this one task, the tools of Local Reader, and no others: it cannot read your files. You can also connect an agent by hand and ask it to "do the requests waiting in Local Reader":
 
 ```powershell
 claude mcp add --transport http local-reader http://127.0.0.1:4400/mcp
@@ -198,7 +221,7 @@ Everything in this table works with no model at all, local or remote. Each featu
 | Key sentences | Word frequency (TF IDF), near duplicates skipped | [`key_sentences.py`](backend/src/reader/domain/key_sentences.py) |
 | What was really read | Time on screen compared with the number of words | [`coverage.py`](backend/src/reader/domain/coverage.py) |
 | Language of a book | Counting common words | [`language.py`](backend/src/reader/domain/language.py) |
-| Search | PostgreSQL full text search | [`search.py`](backend/src/reader/adapters/postgres/search.py) |
+| Search | The root of each word, in the full text index of SQLite | [`search.py`](backend/src/reader/domain/search.py) |
 | Voice | Speech built into the PC, offline voices only | [`deviceSpeech.ts`](frontend/src/platform/deviceSpeech.ts) |
 | Session note | A template filled with facts | [`session_note.py`](backend/src/reader/domain/session_note.py) |
 
@@ -211,7 +234,9 @@ Everything in this table works with no model at all, local or remote. Each featu
 * A lost connection or a closed window does not lose your page: it waits in the browser and is saved later.
 * If two windows move the same book, the app asks which page to keep.
 
-Books and notes live in two Docker volumes, `local-reader_library` and `local-reader_database`. Save them with **Settings**, then **Download a backup**. `docker compose down -v` erases both.
+Books and notes live in the folder `LocalReader` of your user folder, never in the folder of the code. To keep them elsewhere, write `READER_HOME=D:/Books` in the `.env` file before the first start. With Docker they live in the volume `local-reader_books`, and `docker compose down -v` erases it.
+
+Save them with **Settings**, then **Download a backup**. The same file, given to **Restore a backup**, fills another PC, or moves your library between the two ways to start.
 
 ## Architecture
 
@@ -228,12 +253,12 @@ flowchart LR
   subgraph server [Python]
     web["web<br/>HTTP routes"] --> cases["use_cases<br/>one file per action"]
     cases --> domain["domain<br/>the rules"]
-    adapters["adapters<br/>file formats, PostgreSQL, online models"] --> domain
+    adapters["adapters<br/>file formats, SQLite, Drive, online models"] --> domain
   end
   engine["engine<br/>natural voices, translation"]
   agent["Claude Code or Codex<br/>optional"]
   api --> web
-  adapters --> db[(PostgreSQL)]
+  adapters --> db[(SQLite, one file)]
   adapters --> files[(Book files)]
   adapters --> engine
   agent -->|MCP| web
@@ -245,8 +270,8 @@ backend/src/reader/
   use_cases/    Import a book, move a bookmark, finish a session...
   adapters/     Everything that reads a format or talks to something else.
   web/          HTTP in, HTTP out. The MCP tools too.
-engine/         Natural voices and translation, in a container of their own.
-scripts/        The helper that starts Claude Code or Codex.
+engine/         Natural voices and translation, a program of their own.
+scripts/        Starting and stopping, and the helper for Claude Code or Codex.
 frontend/src/
   core/         Logic without React: narration, sentences, thread, saving.
   platform/     What the browser provides: voices, storage, address bar.
@@ -255,14 +280,13 @@ frontend/src/
   api/          Calls to the server, with types generated from it.
 ```
 
-A [test](backend/tests/unit/test_architecture.py) fails when a rule imports a detail, or when a Python file passes 400 lines. The longest file in the project today has 320.
+A [test](backend/tests/unit/test_architecture.py) fails when a rule imports a detail, or when a Python file passes 400 lines. The longest file in the project today has 347.
 
 To see where a change goes, read [docs/architecture.md](docs/architecture.md). It follows one page turn from the key press to the database.
 
 ## Work on it
 
 ```powershell
-npm --prefix frontend ci
 npm run dev
 ```
 
@@ -270,11 +294,11 @@ The interface is on http://127.0.0.1:4402 and reloads as you type. The API is on
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | All tests. The API tests use a temporary database, never yours |
+| `npm test` | All tests. The API tests use a temporary library, never yours |
 | `npm run check` | Types and style, both sides |
 | `npm run contracts` | Regenerate the API types after changing a route |
 
-Python runs in Docker, so you do not need to install it.
+Each command installs what it needs in `.runtime`, a folder you can delete at any time.
 
 ## If something is wrong
 
@@ -282,12 +306,15 @@ Python runs in Docker, so you do not need to install it.
 | --- | --- |
 | "No English voice" in the player | Your PC has no voice for the language of this book. In Windows: Settings, Time and language, Speech, Add voices. Then restart the browser |
 | "No sound came out" | Some built in browsers list voices but play nothing. Use Chrome or Edge |
-| Port 4400 is already used | Put `READER_PORT=4500` in a file named `.env`, then `npm start` |
-| Docker says the network range overlaps | Put `READER_SUBNET=10.213.60.0/28` in `.env`, then `npm start` |
-| "The helper is not running" | Run `npm run agents` in this folder and leave the window open |
-| "Refused the key" | Check the line in `.env`, then run `npm start` again |
+| "Port 4400 is already used" | The other way to start may be running: `npm run docker:stop` or `npm stop`. If it is another program, put `READER_PORT=4500` in a file named `.env`, then start again |
+| "Python 3.13 or 3.14 was not found" | Install it, open a new terminal, start again. To name one yourself, set `READER_PYTHON` to its path |
+| Docker says the network range overlaps | Put `READER_SUBNET=10.213.60.0/28` in `.env`, then `npm run docker` |
+| "The helper is not running" | Sign in to Claude Code or Codex, then run `npm run agents` in this folder and leave the window open |
+| "Refused the key" | Check the line in `.env`, then start again |
 | The agent "ended without handing over its work" | Start `claude` or `codex` in a terminal once, to check that you are signed in and have not reached your limit |
-| "Cannot save files in its library" | Free some disk space. If there is enough, give the folder back to the app: `docker compose exec -u 0 reader chown -R reader /data/library` |
+| "Cannot save files in its library" | Free some disk space. If there is enough, check that you can write in the folder `LocalReader`. With Docker: `docker compose exec -u 0 reader chown -R reader /data/library` |
+| "Google Drive was not found" | Start Google Drive for desktop and sign in. If your Drive is a normal folder, name it in `.env`: `READER_DRIVE=D:/My Drive` |
+| "Ran into a problem" | Read `LocalReader/logs/reader.log`, or with Docker: `docker compose logs reader` |
 | A scanned PDF has no text to select or hear | Read it in the original layout. Text recognition is not there yet |
 
 ## Not there yet
@@ -296,7 +323,6 @@ Planned, and **not** in the app today:
 
 * Translation between other languages than English and French
 * Text recognition for scanned PDFs
-* Import from Google Drive
 * Gaming and Night modes
 
 Also good to know: in the original PDF layout you can read and turn pages, while selecting and highlighting happen in the other layouts. Protected books (DRM) are refused.
@@ -313,4 +339,4 @@ Nothing below is in this repository. Each one is downloaded from its author when
 | English voice | Piper, trained on LJ Speech | Public domain |
 | Translation, both ways | OPUS MT, by the Helsinki NLP group | CC BY 4.0 |
 
-The Piper program is under the GPL. It lives in the `engine` container only, and the app talks to it over HTTP.
+The Piper program is under the GPL. It lives in the `engine` folder only, runs as a program of its own, and the app talks to it over HTTP.

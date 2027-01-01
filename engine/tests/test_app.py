@@ -42,6 +42,15 @@ def test_only_installed_packs_of_the_right_kind_answer(client):
     assert client.post("/voices/../speech", json={"text": "Yes"}).status_code == 404
 
 
+def test_nobody_without_the_key_is_heard(tmp_path, monkeypatch):
+    monkeypatch.setenv("ENGINE_KEY", "a secret word")
+    client = TestClient(create_app(Installer(tmp_path, lambda pack, folder: None), FakeWorkshop()))
+    assert client.get("/packs").status_code == 403
+    assert client.post("/packs/voice-fr-siwis/install").status_code == 403
+    assert client.get("/packs", headers={"X-Engine-Key": "a guess"}).status_code == 403
+    assert client.get("/packs", headers={"X-Engine-Key": "a secret word"}).status_code == 200
+
+
 def test_removing_a_pack(client):
     assert client.delete("/packs/voice-fr-siwis").json()["state"] == "absent"
     assert client.post("/voices/voice-fr-siwis/speech", json={"text": "Oui"}).status_code == 409

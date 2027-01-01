@@ -8,7 +8,7 @@ import pytest
 import reader
 
 ROOT = Path(reader.__file__).parent
-STANDARD_ONLY = {"fastapi", "psycopg", "sqlalchemy", "pydantic", "pypdfium2", "defusedxml"}
+STANDARD_ONLY = {"fastapi", "sqlite3", "pydantic", "pypdfium2", "defusedxml"}
 LONGEST_FILE = 400
 
 

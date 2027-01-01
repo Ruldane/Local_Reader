@@ -22,7 +22,7 @@ def unreachable(service: str) -> str:
 def explain_status(service: str, status: int) -> str:
     match status:
         case 401 | 403:
-            return f"{service} refused the key. Check it in the .env file, then run npm start."
+            return f"{service} refused the key. Check the .env file, then start Local Reader again."
         case 402:
             return f"The {service} account has no credit left."
         case 404:

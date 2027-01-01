@@ -7,7 +7,6 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
 from reader.adapters.backup_archive import ArchiveReader, ArchiveWriter
-from reader.adapters.postgres.connection import transaction
 from reader.use_cases.back_up_library import back_up, restore
 from reader.web.dependencies import ServicesDep
 from reader.web.schemas import RestoreOut
@@ -21,7 +20,7 @@ def download_backup(services: ServicesDep) -> FileResponse:
         target = Path(made.name)
     try:
         with ArchiveWriter(target) as archive:
-            back_up(archive, services.files, lambda: transaction(services.pool))
+            back_up(archive, services.files, services.database.reading)
     except BaseException:
         target.unlink()
         raise
@@ -36,5 +35,5 @@ def download_backup(services: ServicesDep) -> FileResponse:
 @router.post("/restore")
 def restore_backup(file: UploadFile, services: ServicesDep) -> RestoreOut:
     archive = ArchiveReader(file.file)
-    report = restore(archive, services.files, lambda: transaction(services.pool))
+    report = restore(archive, services.files, services.database.transaction)
     return RestoreOut.model_validate(report)

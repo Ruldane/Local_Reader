@@ -7,11 +7,12 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
+from reader.adapters.drive import Drive
 from reader.adapters.engine import Engine
 from reader.adapters.file_store import FileStore
 from reader.adapters.online import Models
-from reader.adapters.postgres import Stores
-from reader.adapters.postgres.connection import Pool, migrate, open_pool, transaction
+from reader.adapters.sqlite import Stores
+from reader.adapters.sqlite.database import Database
 from reader.domain.writers import WRITERS, Service
 from reader.settings import Settings
 from reader.use_cases.write_online import OnlineModels, write_online
@@ -26,8 +27,8 @@ def create_app(settings: Settings | None = None, models: OnlineModels | None = N
     writers = models or Models(settings.keys)
 
     def use_library() -> AbstractContextManager[Stores]:
-        pool: Pool = app.state.services.pool
-        return transaction(pool)
+        database: Database = app.state.services.database
+        return database.transaction()
 
     agents = build_agent_server(use_library)
 
@@ -39,9 +40,8 @@ def create_app(settings: Settings | None = None, models: OnlineModels | None = N
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        migrate(settings.database_url, settings.migrations)
-        pool = open_pool(settings.database_url)
-        with transaction(pool) as stores:
+        database = Database(settings.library / "reader.db")
+        with database.transaction() as stores:
             stores.requests.close_interrupted([w.id for w in WRITERS.values() if w.is_online])
         # One at a time: the reader can stop a long list of chapters between two of them.
         queue = ThreadPoolExecutor(1, thread_name_prefix="writer")
@@ -50,10 +50,11 @@ def create_app(settings: Settings | None = None, models: OnlineModels | None = N
             queue.submit(write_online, request_id, use_library, writers)
 
         app.state.services = Services(
-            pool,
+            database,
             FileStore(settings.library),
             settings.largest_upload,
-            Engine(settings.engine_url),
+            Engine(settings.engine_url, settings.engine_key),
+            Drive(settings.drives),
             settings.keys,
             AgentDesk(),
             write_later,
@@ -63,7 +64,7 @@ def create_app(settings: Settings | None = None, models: OnlineModels | None = N
                 yield
         finally:
             queue.shutdown(wait=False, cancel_futures=True)
-            pool.close()
+            database.close()
 
     door = AgentDoor(agents, agents_are_chosen, list(settings.allowed_hosts))
     app = build_app(lifespan, settings.allowed_hosts, settings.site, door)

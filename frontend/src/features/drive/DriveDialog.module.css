@@ -1,0 +1,49 @@
+.about {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--quiet);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  color: var(--quiet);
+}
+
+.line label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+}
+
+.files {
+  max-height: min(26rem, 50dvh);
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+}
+
+.file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.5rem 0.75rem 0;
+}
+
+.file + .file {
+  border-top: 1px solid var(--paper-edge);
+}
+
+.words {
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+.words span {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}

@@ -121,7 +121,7 @@ function KeyHelp({ writers }: { writers: Writer[] }) {
       {missing.map(({ name, line }) => (
         <p key={name}>
           For {name}, open the file <code>.env</code> in the Local_Reader folder, or create it. Add{" "}
-          <code>{line}</code> followed by your key, then run <code>npm start</code>.
+          <code>{line}</code> followed by your key, then start Local Reader again.
         </p>
       ))}
       <p>A key stays on this PC. It is never shown here, and never saved with your books.</p>
@@ -141,8 +141,9 @@ function AgentHelp({ options, writers }: { options: WriterOptions; writers: Writ
         <p>The helper is running. Found on this PC: {found.join(" and ") || "no agent"}.</p>
       ) : (
         <p>
-          The helper that starts them is not running. In the Local_Reader folder, run{" "}
-          <code>npm run agents</code> and leave its window open.
+          The helper that starts them is not running: neither was found when Local Reader started,
+          or it runs in Docker. Install one and sign in, then run <code>npm run agents</code> in the
+          Local_Reader folder and leave its window open.
         </p>
       )}
     </div>

@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from reader.adapters.drive import DriveFile
 from reader.domain.anchors import Anchor, Span
 from reader.domain.books import BlockKind, BookFormat, MarkStyle
 from reader.domain.coverage import Channel
@@ -318,3 +319,29 @@ class TranslationOut(Schema):
     """None where nobody translated yet, which only happens without the engine."""
 
     sentences: list[str | None]
+
+
+class DriveFileOut(Schema):
+    id: str
+    name: str
+    folder: str
+    format: BookFormat
+    size: int
+    changed_at: datetime
+
+    @classmethod
+    def of(cls, file: DriveFile) -> "DriveFileOut":
+        return cls(
+            id=file.id,
+            name=file.path.name,
+            folder=file.folder,
+            format=file.format,
+            size=file.size,
+            changed_at=file.changed_at,
+        )
+
+
+class DriveOut(Schema):
+    is_here: bool  # Google Drive for desktop is on this PC
+    is_looking: bool  # more files may still appear
+    files: list[DriveFileOut]

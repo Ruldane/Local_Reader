@@ -72,3 +72,14 @@
     align-items: start;
   }
 }
+
+@media (max-width: 560px) {
+  .header {
+    grid-template-columns: 1fr;
+  }
+
+  .actions {
+    grid-row: 4;
+    flex-wrap: wrap;
+  }
+}

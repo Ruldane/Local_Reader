@@ -2,14 +2,14 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from reader.web.dependencies import StoresDep
+from reader.web.dependencies import ReadingDep, StoresDep
 from reader.web.schemas import ShelfIn, ShelfName, ShelfOut
 
 router = APIRouter(prefix="/shelves", tags=["shelves"])
 
 
 @router.get("")
-def list_shelves(stores: StoresDep) -> list[ShelfOut]:
+def list_shelves(stores: ReadingDep) -> list[ShelfOut]:
     return [ShelfOut.model_validate(shelf) for shelf in stores.shelves.all()]
 
 

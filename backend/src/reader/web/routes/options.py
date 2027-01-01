@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from reader.adapters.postgres.options import Options
+from reader.adapters.sqlite.options import Options
 from reader.domain.errors import InvalidRequest
 from reader.domain.writers import (
     LOCAL,
@@ -11,7 +11,7 @@ from reader.domain.writers import (
     summary_estimate,
     translation_price,
 )
-from reader.web.dependencies import Services, ServicesDep, StoresDep
+from reader.web.dependencies import ReadingDep, Services, ServicesDep, StoresDep
 from reader.web.schemas_writing import OptionsIn, OptionsOut, WriterOut
 
 _TWENTY_PAGES = 36_000  # characters
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/options", tags=["options"])
 
 
 @router.get("")
-def read(stores: StoresDep, services: ServicesDep) -> OptionsOut:
+def read(stores: ReadingDep, services: ServicesDep) -> OptionsOut:
     chosen = stores.options.read()
     return OptionsOut(
         translate_with=chosen.translate_with,

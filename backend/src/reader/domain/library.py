@@ -1,6 +1,7 @@
 """What the library holds: books, chapters, highlights, sessions and notes."""
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
@@ -76,6 +77,18 @@ class WordRange:
     channel: Channel
     first_word: int
     last_word: int
+
+
+def merge_ranges(parts: Iterable[WordRange]) -> list[WordRange]:
+    """Join what touches or overlaps. The parts come sorted by channel, then by first word."""
+    merged: list[WordRange] = []
+    for part in parts:
+        last = merged[-1] if merged else None
+        if last and last.channel is part.channel and part.first_word <= last.last_word:
+            merged[-1] = replace(last, last_word=max(last.last_word, part.last_word))
+        else:
+            merged.append(part)
+    return merged
 
 
 @dataclass(frozen=True)

@@ -9,26 +9,26 @@ from reader.adapters.online import Keys
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str
-    library: Path
-    migrations: Path
+    library: Path  # the database, and a folder for each book
     site: Path | None  # the built interface, absent during development
     allowed_hosts: tuple[str, ...]
     largest_upload: int = 300 * 1024 * 1024
     keys: Keys = Keys()  # without them, no online writer can be chosen
     engine_url: str | None = None  # without it, no natural voice and no translation
+    engine_key: str = ""
+    drives: tuple[Path, ...] = ()  # where Google Drive keeps files, when it is not found alone
 
     @classmethod
     def from_environment(cls) -> "Settings":
         site = os.environ.get("READER_SITE")
         return cls(
-            database_url=os.environ["READER_DATABASE_URL"],
             library=Path(os.environ.get("READER_LIBRARY", "/data/library")),
-            migrations=Path(os.environ.get("READER_MIGRATIONS", "/app/migrations")),
             site=Path(site) if site else None,
             allowed_hosts=tuple(os.environ.get("READER_HOSTS", "localhost,127.0.0.1").split(",")),
             keys=Keys(_secret("ANTHROPIC_API_KEY"), _secret("OPENAI_API_KEY")),
             engine_url=os.environ.get("READER_ENGINE_URL") or None,
+            engine_key=os.environ.get("READER_ENGINE_KEY", ""),
+            drives=tuple(Path(p) for p in os.environ.get("READER_DRIVE", "").split("|") if p),
         )
 
 

@@ -5,6 +5,7 @@ import { listBooks, listShelves } from "../../api/library";
 import type { Space } from "../../api/types";
 import { SPACES } from "../../core/spaces";
 import { Button, Field, Problem } from "../../design/controls";
+import { FromDrive } from "../drive/FromDrive";
 import { SettingsDialog } from "../settings/SettingsDialog";
 import { AddBooks, useAddBooks } from "./AddBooks";
 import { Bench } from "./Bench";
@@ -59,6 +60,7 @@ export function LibraryScreen({ space }: { space: Space }) {
           <Button look="plain" onClick={() => setShowsSettings(true)}>
             Settings
           </Button>
+          <FromDrive space={space} />
           <AddBooks adding={adding} space={space} />
         </div>
       </header>

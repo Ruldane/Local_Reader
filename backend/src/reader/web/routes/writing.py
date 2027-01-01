@@ -11,7 +11,7 @@ from reader.domain.requests import RequestState, WritingRequest
 from reader.domain.writers import WRITERS, Service, find_writer, summary_estimate
 from reader.use_cases.ask_writer import ask_summary, ask_translation
 from reader.use_cases.session_material import session_material
-from reader.web.dependencies import Services, ServicesDep, StoresDep, transaction_of
+from reader.web.dependencies import ReadingDep, Services, ServicesDep, StoresDep
 from reader.web.schemas_writing import (
     ChapterTranslationIn,
     HelperIn,
@@ -25,7 +25,7 @@ router = APIRouter(tags=["writing"])
 
 
 @router.get("/notes/{note_id}/material")
-def material(note_id: UUID, stores: StoresDep) -> MaterialOut:
+def material(note_id: UUID, stores: ReadingDep) -> MaterialOut:
     """Show what would be sent, before anything is."""
     found = session_material(stores, note_id)
     text = write_material(found)
@@ -41,7 +41,7 @@ def material(note_id: UUID, stores: StoresDep) -> MaterialOut:
 @router.post("/notes/{note_id}/summary", status_code=202)
 def summarize(note_id: UUID, services: ServicesDep) -> RequestOut:
     """The reader's approval for this note, with the writer chosen in Settings."""
-    with transaction_of(services) as stores:
+    with services.database.transaction() as stores:
         writer = stores.options.read().summarize_with
         _check_key(writer, services)
         request = ask_summary(stores, note_id, writer)
@@ -53,7 +53,7 @@ def translate_chapter(
     book_id: UUID, chapter: int, body: ChapterTranslationIn, services: ServicesDep
 ) -> RequestOut:
     """The reader's approval for this chapter, with the writer chosen in Settings."""
-    with transaction_of(services) as stores:
+    with services.database.transaction() as stores:
         writer = stores.options.read().translate_with
         _check_key(writer, services)
         request = ask_translation(stores, book_id, chapter, body.target, body.sentences, writer)
@@ -61,7 +61,7 @@ def translate_chapter(
 
 
 @router.get("/books/{book_id}/requests")
-def requests(book_id: UUID, stores: StoresDep) -> list[RequestOut]:
+def requests(book_id: UUID, stores: ReadingDep) -> list[RequestOut]:
     return [RequestOut.model_validate(found) for found in stores.requests.of_book(book_id)]
 
 
@@ -73,7 +73,7 @@ def cancel(request_id: UUID, stores: StoresDep) -> None:
 
 @router.post("/helper/next", tags=["helper"])
 def next_task(body: HelperIn, stores: StoresDep, services: ServicesDep) -> HelperTask | None:
-    """Called every second or so by `npm run agents`, which starts the agent asked for."""
+    """Called every second or so by `scripts/agents.mjs`, which starts the agent asked for."""
     services.desk.sign_in(body.agents)
     known = [agent for agent in body.agents if _is_agent(agent)]
     for request in stores.requests.open_for(known):
