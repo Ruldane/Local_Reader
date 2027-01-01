@@ -56,7 +56,8 @@ export class OpenFolder implements NotesFolder {
   }
 
   async keep(note: { id: string; file_name: string; markdown: string }): Promise<KeptNote> {
-    const key = `note:${note.id}`;
+    // A summary written later is another text, so it gets a file of its own.
+    const key = `note:${note.id}:${await fingerprint(note.markdown)}`;
     const kept = await keepNote(this, note, await read<string>(key));
     await write(key, kept.fileName);
     return kept;
@@ -78,6 +79,11 @@ export class OpenFolder implements NotesFolder {
     await output.write(text);
     await output.close();
   }
+}
+
+async function fingerprint(text: string): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(hash).slice(0, 8)].map((byte) => byte.toString(16)).join("-");
 }
 
 /* A folder handle can only be kept in IndexedDB. */

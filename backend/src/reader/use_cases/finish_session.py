@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import date
 from uuid import UUID
 
-from reader.domain.anchors import Anchor, Span, merge_spans, slice_block
+from reader.domain.anchors import Anchor, Span, intersection, merge_spans, slice_block
 from reader.domain.books import BlockKind
 from reader.domain.errors import InvalidRequest
 from reader.domain.key_sentences import pick_key_sentences
@@ -80,7 +80,7 @@ def _covered_sections(
     places: list[tuple[str, str]] = []
     for chapter in chapters:
         whole = Span(Anchor(chapter.first_block), Anchor(chapter.last_block + 1))
-        parts = [part for span in spans if (part := _intersection(span, whole))]
+        parts = [part for span in spans if (part := intersection(span, whole))]
         if not parts:
             continue
         pieces: list[str] = []
@@ -101,11 +101,6 @@ def _covered_sections(
         CoveredSection(title, where, tuple(chosen))
         for (title, where), chosen in zip(places, sentences, strict=True)
     ]
-
-
-def _intersection(a: Span, b: Span) -> Span | None:
-    start, end = max(a.start, b.start), min(a.end, b.end)
-    return Span(start, end) if start < end else None
 
 
 def _describe(pages: Sequence[int], words: int, chapter_words: int) -> str:

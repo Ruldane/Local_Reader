@@ -1,39 +1,49 @@
 /** The reading session: what was covered, and the English note it ends with. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finishSession, listNotes, readSession } from "../../api/reading";
-import type { Note } from "../../api/types";
+import type { Note, WritingRequest } from "../../api/types";
 import { Button, Problem } from "../../design/controls";
 import { SidePanel } from "../../design/SidePanel";
 import { type OpenFolder, openNotesFolder } from "../../platform/notesFolder";
+import { askSummary } from "../../api/writing";
+import { useWriter } from "../writing/useOptions";
 import { NoteView } from "./NoteView";
 import styles from "./SessionPanel.module.css";
 
 interface Props {
   book: string;
+  requests: WritingRequest[];
   /** Count the page on screen before the note is written. */
   beforeFinish(): Promise<void>;
   onClose(): void;
 }
 
-export function SessionPanel({ book, beforeFinish, onClose }: Props) {
+export function SessionPanel({ book, requests, beforeFinish, onClose }: Props) {
   const queries = useQueryClient();
   const session = useQuery({ queryKey: ["session", book], queryFn: () => readSession(book) });
   const notes = useQuery({ queryKey: ["notes", book], queryFn: () => listNotes(book) });
   const finishing = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (withSummary: boolean) => {
       // The folder comes first, while the click still counts.
       const folder = await openNotesFolder().catch((refusal: Error) => refusal);
       await beforeFinish();
       const note = await finishSession(book, localDay());
+      if (withSummary) {
+        await askSummary(note.id);
+        return folder && "The note goes to your folder once its summary is written.";
+      }
+      if (writer) return folder && "Ask for the summary below, or save the note as it is.";
       return folder && sendTo(folder, note);
     },
-    onSuccess: () =>
+    onSettled: () =>
       Promise.all([
         queries.invalidateQueries({ queryKey: ["session", book] }),
         queries.invalidateQueries({ queryKey: ["notes", book] }),
+        queries.invalidateQueries({ queryKey: ["requests", book] }),
       ]),
   });
 
+  const writer = useWriter("summarize_with");
   const minutes = session.data?.minutes ?? 0;
   return (
     <SidePanel title="Session" onClose={onClose}>
@@ -46,8 +56,22 @@ export function SessionPanel({ book, beforeFinish, onClose }: Props) {
         <p className={styles.explain}>
           The note lists what you read and skipped, key sentences taken from those pages, your
           highlights, and where to resume. It is written by rules on this PC, without AI.
+          {writer && ` ${writer.name} can then add a real summary of those pages.`}
         </p>
-        <Button look="primary" disabled={finishing.isPending} onClick={() => finishing.mutate()}>
+        {writer?.service === "agent" && (
+          <Button
+            look="primary"
+            disabled={finishing.isPending}
+            onClick={() => finishing.mutate(true)}
+          >
+            Finish, {writer.name} writes the summary
+          </Button>
+        )}
+        <Button
+          look={writer?.service === "agent" ? "outline" : "primary"}
+          disabled={finishing.isPending}
+          onClick={() => finishing.mutate(false)}
+        >
           Finish and write the note
         </Button>
         <p role="status">{finishing.data}</p>
@@ -57,7 +81,12 @@ export function SessionPanel({ book, beforeFinish, onClose }: Props) {
         <section className={styles.notes}>
           <h3>Notes</h3>
           {notes.data.map((note, index) => (
-            <NoteView key={note.id} note={note} isOpen={index === 0 && finishing.isSuccess} />
+            <NoteView
+              key={note.id}
+              note={note}
+              isOpen={index === 0 && finishing.isSuccess}
+              request={requests.find((request) => request.note_id === note.id)}
+            />
           ))}
         </section>
       )}

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type Language, readEngine } from "../../api/engine";
 import type { Pack } from "../../api/types";
 import { setNaturalVoices } from "../../platform/voices";
+import { useWriter } from "../writing/useOptions";
 
 export const isBusy = (pack: Pack) => pack.state === "downloading" || pack.state === "preparing";
 
@@ -24,11 +25,17 @@ export interface Translator {
   isReady: boolean;
 }
 
-/** How a book in this language can be translated, or null when no pack could ever do it. */
+const OTHER_SIDE: Record<string, Language> = { en: "fr", fr: "en" };
+
+/** How a book in this language can be translated, or null when nobody here could ever do it. */
 export function useTranslator(language: string): Translator | null {
   const { packs } = useEngine();
+  const writer = useWriter("translate_with");
+  const target = OTHER_SIDE[language.slice(0, 2)];
+  if (!target) return null;
   const pack = packs.find((p) => p.kind === "translation" && p.language === language);
-  return pack ? { target: pack.target as Language, isReady: pack.state === "ready" } : null;
+  if (!pack && !writer) return null;
+  return { target, isReady: pack?.state === "ready" || writer !== null };
 }
 
 export const languageName = (code: string) =>

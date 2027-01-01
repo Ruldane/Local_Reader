@@ -1,6 +1,12 @@
 /** Shows the panel that is open, if any. */
 import type { Target } from "../../api/reading";
-import type { Anchor, BookDetails, PreferenceChange, Preferences } from "../../api/types";
+import type {
+  Anchor,
+  BookDetails,
+  PreferenceChange,
+  Preferences,
+  WritingRequest,
+} from "../../api/types";
 import { LookPanel } from "../look/LookPanel";
 import { MarksPanel } from "../marks/MarksPanel";
 import type { Highlights } from "../marks/useHighlights";
@@ -15,6 +21,8 @@ interface Props {
   details: BookDetails;
   /** The number of the chapter on screen. */
   chapter: number;
+  /** What was asked of another writer about this book. */
+  requests: WritingRequest[];
   coverage: Coverage;
   highlights: Highlights;
   focus: { id: string; writing: boolean } | null;
@@ -54,11 +62,20 @@ export function Panels(props: Props) {
         />
       );
     case "session":
-      return <SessionPanel book={book.id} beforeFinish={coverage.flush} onClose={onClose} />;
+      return (
+        <SessionPanel
+          book={book.id}
+          requests={props.requests}
+          beforeFinish={coverage.flush}
+          onClose={onClose}
+        />
+      );
     case "look":
       return (
         <LookPanel
-          book={book}
+          details={details}
+          chapter={props.chapter}
+          requests={props.requests}
           preferences={props.preferences}
           error={props.preferencesError}
           onChange={props.onPreferences}

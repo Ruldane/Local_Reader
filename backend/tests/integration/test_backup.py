@@ -61,6 +61,28 @@ def test_a_lost_book_comes_back_whole(client, ferry):
     assert hits, "a restored book must be searchable"
 
 
+def test_translations_come_back_and_older_backups_still_work(client, engine, ferry):
+    body = {"target": "fr", "sentences": ["Kept in the backup."]}
+    client.post(f"/api/books/{ferry}/translations", json=body)
+    backup = client.get("/api/backup").content
+    client.delete(f"/api/books/{ferry}")
+    assert restore(client, backup).json()["added"] == 1
+    engine.asked.clear()
+    client.post(f"/api/books/{ferry}/translations", json=body)
+    assert engine.asked == []
+
+    client.delete(f"/api/books/{ferry}")
+    older = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(backup)) as source, zipfile.ZipFile(older, "w") as target:
+        for name in source.namelist():
+            content = source.read(name)
+            if name == "manifest.json":
+                content = json.dumps({**json.loads(content), "version": 1}).encode()
+            if name != "library/translations.jsonl":
+                target.writestr(name, content)
+    assert restore(client, older.getvalue()).json()["added"] == 1
+
+
 def test_images_come_back_too(client, add_book):
     book = add_book("bac.epub", books.epub({"OPS/extra.txt": str(uuid4())}))
     cover = client.get(f"/api/books/{book}").json()["book"]["cover"]

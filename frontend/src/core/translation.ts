@@ -45,12 +45,18 @@ export function nextChunk(chunks: Chunk[], isDone: (c: Chunk) => boolean, block:
   return [...chunks.slice(here), ...chunks.slice(0, here).reverse()].find((c) => !isDone(c));
 }
 
-export function alignChunk(chunk: Chunk, texts: string[]): Map<number, TranslatedSentence[]> {
+/** A block with a missing sentence is left out, so that its original is shown instead. */
+export function alignChunk(
+  chunk: Chunk,
+  texts: (string | null)[],
+): Map<number, TranslatedSentence[]> {
   const found = new Map<number, TranslatedSentence[]>();
+  const incomplete = new Set<number>();
   chunk.sentences.forEach(({ block, start, end }, index) => {
-    const sentences = found.get(block) ?? [];
-    sentences.push({ start, end, text: texts[index]! });
-    found.set(block, sentences);
+    const text = texts[index];
+    if (text == null) incomplete.add(block);
+    else found.set(block, [...(found.get(block) ?? []), { start, end, text }]);
   });
+  for (const block of incomplete) found.delete(block);
   return found;
 }

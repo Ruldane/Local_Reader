@@ -45,6 +45,11 @@ def merge_spans(spans: Iterable[Span]) -> list[Span]:
     return merged
 
 
+def intersection(a: Span, b: Span) -> Span | None:
+    start, end = max(a.start, b.start), min(a.end, b.end)
+    return Span(start, end) if start < end else None
+
+
 def slice_block(text: str, block: int, span: Span) -> str:
     """Return the part of a block's text that lies inside a span."""
     if block < span.start.block or block > span.end.block:

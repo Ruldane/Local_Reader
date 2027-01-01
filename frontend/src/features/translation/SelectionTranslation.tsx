@@ -18,8 +18,12 @@ export function SelectionTranslation({ book, language, text, translator, onListe
   const { target } = translator;
   const made = useQuery({
     queryKey: ["selection", book, target, text],
-    queryFn: async () =>
-      (await translate(book, target, splitSentences(text, language))).sentences.join(" "),
+    queryFn: async () => {
+      const { sentences } = await translate(book, target, splitSentences(text, language));
+      if (sentences.includes(null))
+        throw new Error("Install the translation in Settings to translate a few words at a time.");
+      return sentences.join(" ");
+    },
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });

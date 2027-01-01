@@ -7,8 +7,10 @@ from psycopg import Connection
 from reader.adapters.postgres.backup import BackupStore
 from reader.adapters.postgres.books import BookStore
 from reader.adapters.postgres.highlights import HighlightStore
+from reader.adapters.postgres.options import OptionStore
 from reader.adapters.postgres.preferences import PreferenceStore
 from reader.adapters.postgres.progress import ProgressStore
+from reader.adapters.postgres.requests import RequestStore
 from reader.adapters.postgres.rows import DictRow
 from reader.adapters.postgres.search import SearchStore
 from reader.adapters.postgres.sessions import SessionStore
@@ -29,6 +31,8 @@ class Stores:
     search: SearchStore
     backup: BackupStore
     translations: TranslationStore
+    requests: RequestStore
+    options: OptionStore
 
     @classmethod
     def on(cls, connection: Connection[DictRow]) -> "Stores":
@@ -42,4 +46,6 @@ class Stores:
             SearchStore(connection),
             BackupStore(connection),
             TranslationStore(connection),
+            RequestStore(connection),
+            OptionStore(connection),
         )

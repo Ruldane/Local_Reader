@@ -58,11 +58,11 @@ def note_file_name(content: NoteContent) -> str:
 
 
 def write_note(content: NoteContent) -> str:
-    parts = [_front_matter(content), f"# {_plain(note_title(content))}", _covered(content)]
+    parts = [_front_matter(content), f"# {plain(note_title(content))}", _covered(content)]
     parts.append(_key_sentences(content))
     if content.highlights:
         parts.append(_highlights(content))
-    parts.append(f"## Where to resume\n\n{_plain(content.resume_at)}")
+    parts.append(f"## Where to resume\n\n{plain(content.resume_at)}")
     return "\n\n".join(parts) + "\n"
 
 
@@ -83,7 +83,7 @@ def _front_matter(content: NoteContent) -> str:
 
 
 def _covered(content: NoteContent) -> str:
-    lines = [f"* **{_plain(s.chapter)}**, {s.where}" for s in content.sections]
+    lines = [f"* **{plain(s.chapter)}**, {s.where}" for s in content.sections]
     return "## What was read\n\n" + "\n".join(lines)
 
 
@@ -95,7 +95,7 @@ def _key_sentences(content: NoteContent) -> str:
             "and its translation is not installed."
         )
     blocks = [
-        f"### {_plain(s.chapter)}\n\n" + "\n".join(f"* {_plain(k)}" for k in s.key_sentences)
+        f"### {plain(s.chapter)}\n\n" + "\n".join(f"* {plain(k)}" for k in s.key_sentences)
         for s in content.sections
         if s.key_sentences
     ]
@@ -113,13 +113,13 @@ def _key_sentences(content: NoteContent) -> str:
 def _highlights(content: NoteContent) -> str:
     lines = []
     for kept in content.highlights:
-        quote = "\n".join(f"> {_plain(line)}" for line in kept.quote.splitlines() if line.strip())
-        lines.append(f"{quote}\n>\n> {_plain(kept.chapter)}")
+        quote = "\n".join(f"> {plain(line)}" for line in kept.quote.splitlines() if line.strip())
+        lines.append(f"{quote}\n>\n> {plain(kept.chapter)}")
         if kept.note:
-            lines.append(f"**My note.** {_plain(kept.note)}")
+            lines.append(f"**My note.** {plain(kept.note)}")
     return "## Highlights\n\n" + "\n\n".join(lines)
 
 
-def _plain(text: str) -> str:
+def plain(text: str) -> str:
     """Keep book text from turning into markup, links or HTML inside the note."""
     return re.sub(r"([\\`*_\[\]<>#|])", r"\\\1", text)

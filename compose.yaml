@@ -13,6 +13,9 @@ services:
     environment:
       READER_DATABASE_URL: postgresql://reader:${READER_DB_PASSWORD:-local-reader}@db:5432/reader
       READER_ENGINE_URL: http://engine:8000
+      # Optional, from the .env file. A key alone sends nothing: see Settings in the app.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     # Published on this PC only. Nobody else on the network can open the library.
     ports: ["127.0.0.1:${READER_PORT:-4400}:8000"]
     volumes: ["library:/data/library"]

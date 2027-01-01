@@ -1,0 +1,64 @@
+.note {
+  display: grid;
+  gap: 0.7rem;
+  padding-block: 0.5rem 1rem;
+  font-family: "Literata Variable", serif;
+  line-height: 1.55;
+}
+
+.note > * {
+  margin: 0;
+}
+
+.note h4 {
+  margin-top: 1rem;
+  font: 600 1.2rem/1.15 var(--display);
+}
+
+.note h5 {
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+/* The chapter a part comes from. */
+.note h5 + p {
+  margin-top: -0.55rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.note ul {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: 1.1rem;
+}
+
+.note li::marker {
+  color: var(--action);
+}
+
+.note blockquote {
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--line);
+}
+
+.note blockquote p {
+  margin: 0;
+}
+
+.note code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.question {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+
+.question p {
+  margin: 0.5rem 0 0;
+}

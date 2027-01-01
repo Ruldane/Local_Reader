@@ -6,7 +6,7 @@ from hashlib import sha256
 from typing import Protocol
 from uuid import UUID
 
-from reader.domain.errors import InvalidRequest
+from reader.domain.errors import EngineUnavailable, InvalidRequest
 from reader.domain.library import BookRecord
 
 
@@ -36,8 +36,12 @@ def translate_sentences(
     sentences: Sequence[str],
     translator: Translator,
     transaction: Callable[[], AbstractContextManager[TranslationsTransaction]],
-) -> list[str]:
-    """Return one translation per sentence, in the same order."""
+    may_leave_gaps: bool = False,
+) -> list[str | None]:
+    """Return one translation per sentence, in the same order.
+
+    With `may_leave_gaps`, a sentence nobody translated yet is None when the engine is not there.
+    """
     digests = {sentence: sha256(sentence.encode()).hexdigest() for sentence in sentences}
     with transaction() as library:
         source = library.books.get(book_id).language
@@ -47,7 +51,12 @@ def translate_sentences(
     missing = [sentence for sentence, digest in digests.items() if digest not in known]
     if missing:
         # The engine can take seconds, so no transaction is open meanwhile.
-        made = translator.translate(source, target, missing)
+        try:
+            made = translator.translate(source, target, missing)
+        except EngineUnavailable:
+            if not may_leave_gaps:
+                raise
+            return [known.get(digests[sentence]) for sentence in sentences]
         new = {digests[s]: text for s, text in zip(missing, made, strict=True)}
         with transaction() as library:
             library.translations.save(book_id, target, new)

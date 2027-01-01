@@ -1,34 +1,70 @@
 """Composition root: build the real adapters, connect them, and hand back the application."""
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import AbstractContextManager, asynccontextmanager
+from uuid import UUID
 
 from fastapi import FastAPI
 
 from reader.adapters.engine import Engine
 from reader.adapters.file_store import FileStore
-from reader.adapters.postgres.connection import migrate, open_pool
+from reader.adapters.online import Models
+from reader.adapters.postgres import Stores
+from reader.adapters.postgres.connection import Pool, migrate, open_pool, transaction
+from reader.domain.writers import WRITERS, Service
 from reader.settings import Settings
+from reader.use_cases.write_online import OnlineModels, write_online
+from reader.web.agent_desk import AgentDesk
+from reader.web.agent_tools import AgentDoor, build_agent_server
 from reader.web.app import build_app
 from reader.web.dependencies import Services
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, models: OnlineModels | None = None) -> FastAPI:
     settings = settings or Settings.from_environment()
+    writers = models or Models(settings.keys)
+
+    def use_library() -> AbstractContextManager[Stores]:
+        pool: Pool = app.state.services.pool
+        return transaction(pool)
+
+    agents = build_agent_server(use_library)
+
+    def agents_are_chosen() -> bool:
+        with use_library() as stores:
+            chosen = stores.options.read()
+        ids = (chosen.translate_with, chosen.summarize_with)
+        return any(WRITERS[writer].service is Service.AGENT for writer in ids if writer in WRITERS)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         migrate(settings.database_url, settings.migrations)
         pool = open_pool(settings.database_url)
+        with transaction(pool) as stores:
+            stores.requests.close_interrupted([w.id for w in WRITERS.values() if w.is_online])
+        # One at a time: the reader can stop a long list of chapters between two of them.
+        queue = ThreadPoolExecutor(1, thread_name_prefix="writer")
+
+        def write_later(request_id: UUID) -> None:
+            queue.submit(write_online, request_id, use_library, writers)
+
         app.state.services = Services(
             pool,
             FileStore(settings.library),
             settings.largest_upload,
             Engine(settings.engine_url),
+            settings.keys,
+            AgentDesk(),
+            write_later,
         )
         try:
-            yield
+            async with agents.session_manager.run():
+                yield
         finally:
+            queue.shutdown(wait=False, cancel_futures=True)
             pool.close()
 
-    return build_app(lifespan, settings.allowed_hosts, settings.site)
+    door = AgentDoor(agents, agents_are_chosen, list(settings.allowed_hosts))
+    app = build_app(lifespan, settings.allowed_hosts, settings.site, door)
+    return app

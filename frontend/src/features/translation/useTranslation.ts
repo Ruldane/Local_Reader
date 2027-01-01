@@ -9,8 +9,16 @@ import { chapterChunks, translateChunk } from "./translateChunk";
 
 const NOTHING: Translations = new Map();
 
-/** `target` is null when the reader wants the original. `block` is where the eyes are. */
-export function useTranslation(details: BookDetails, target: Language | null, block: number) {
+/**
+ * `target` is null when the reader wants the original. `block` is where the eyes are.
+ * `version` changes when a better translation has arrived.
+ */
+export function useTranslation(
+  details: BookDetails,
+  target: Language | null,
+  block: number,
+  version: number,
+) {
   const queries = useQueryClient();
   const [translations, setTranslations] = useState(NOTHING);
   const [problem, setProblem] = useState<unknown>(null);
@@ -41,7 +49,7 @@ export function useTranslation(details: BookDetails, target: Language | null, bl
     return () => {
       isOver = true;
     };
-  }, [queries, details, target, chapter]);
+  }, [queries, details, target, chapter, version]);
 
   return { translations: target ? translations : NOTHING, problem: target ? problem : null };
 }

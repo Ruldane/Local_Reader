@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
+from starlette.routing import Route
 
 from reader.domain.backup import UnreadableBackup
 from reader.domain.errors import (
@@ -17,19 +18,23 @@ from reader.domain.errors import (
     NotFound,
     ReaderError,
     UnsupportedBook,
+    WritingFailed,
 )
 from reader.domain.progress import StaleProgress
+from reader.web.agent_tools import AgentDoor
 from reader.web.routes import (
     backup,
     books,
     engine,
     health,
     highlights,
+    options,
     preferences,
     progress,
     search,
     sessions,
     shelves,
+    writing,
 )
 from reader.web.schemas import ProgressOut
 
@@ -39,6 +44,7 @@ _STATUS = {
     UnsupportedBook: 415,
     UnreadableBackup: 415,
     EngineUnavailable: 503,
+    WritingFailed: 502,
 }
 _PAGE_POLICY = (
     "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
@@ -52,10 +58,12 @@ def build_app(
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]],
     allowed_hosts: tuple[str, ...],
     site: Path | None,
+    agents: AgentDoor,
 ) -> FastAPI:
     app = FastAPI(title="Local Reader", lifespan=lifespan)
     for resource in (
         health, books, progress, highlights, sessions, shelves, preferences, search, backup, engine,
+        options, writing,
     ):  # fmt: skip
         app.include_router(resource.router, prefix="/api")
 
@@ -81,6 +89,7 @@ def build_app(
         response.headers["Content-Security-Policy"] = _PAGE_POLICY
         return response
 
+    app.router.routes.append(Route("/mcp", agents, include_in_schema=False))
     if site:
         _serve_site(app, site)
     return app

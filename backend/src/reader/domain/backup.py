@@ -11,7 +11,7 @@ from typing import Any
 
 from reader.domain.errors import ReaderError
 
-VERSION = 1
+VERSION = 2
 
 # In this order, because each part refers to the ones before it.
 SECTIONS = (
@@ -26,7 +26,9 @@ SECTIONS = (
     "sessions",
     "passages_read",
     "notes",
+    "translations",
 )
+_ADDED_IN = {"translations": 2}
 
 type Entry = Mapping[str, Any]
 
@@ -53,6 +55,11 @@ def check_manifest(manifest: Manifest) -> None:
         raise UnreadableBackup(
             "This backup was made by a newer version of Local Reader. Update it, then try again."
         )
+
+
+def sections_in(manifest: Manifest) -> list[str]:
+    """A backup made before a section existed is still complete."""
+    return [name for name in SECTIONS if _ADDED_IN.get(name, 1) <= manifest.version]
 
 
 @dataclass

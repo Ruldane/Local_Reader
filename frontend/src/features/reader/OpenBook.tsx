@@ -15,6 +15,7 @@ import { Player } from "../narration/Player";
 import { useNarration } from "../narration/useNarration";
 import { SelectionTranslation } from "../translation/SelectionTranslation";
 import { useTranslation } from "../translation/useTranslation";
+import { useRequests } from "../writing/useRequests";
 import type { Decorations } from "./BlockView";
 import type { LayoutProps } from "./layout";
 import { ListeningLayout } from "./ListeningLayout";
@@ -67,6 +68,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
     onMoved: bookmarks.moveEyes,
     onShown: coverage.show,
   });
+  const writing = useRequests(book.id);
   const translator = useTranslator(book.language);
   const ready = translator?.isReady ? translator.target : null;
   const text =
@@ -75,6 +77,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
     details,
     text === "original" ? null : ready,
     (place.shown?.start ?? place.place).block,
+    writing.translationVersion,
   );
   const narration = useNarration({
     details,
@@ -228,6 +231,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
           open={panel}
           details={details}
           chapter={chapter.number}
+          requests={writing.requests}
           coverage={coverage}
           highlights={highlights}
           focus={focus}

@@ -32,5 +32,7 @@ export async function translatedText(
   const chunks = await chapterChunks(queries, details, chapter);
   const chunk = chunks.findLast((candidate) => candidate.firstBlock <= sentence.block)!;
   const found = await translateChunk(queries, details.book.id, target, chunk);
-  return found.get(sentence.block)!.find((s) => s.start === sentence.start)!.text;
+  const text = found.get(sentence.block)?.find((s) => s.start === sentence.start)?.text;
+  if (!text) throw new Error("This chapter is not translated yet. Ask for it in the Look panel.");
+  return text;
 }

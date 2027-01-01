@@ -198,6 +198,7 @@ class NoteOut(Schema):
     file_name: str
     markdown: str
     created_at: datetime
+    written_by: str | None = Field(description="Empty for a note made by rules on this PC")
 
 
 class ShelfIn(Schema):
@@ -298,4 +299,6 @@ class TranslationIn(Schema):
 
 
 class TranslationOut(Schema):
-    sentences: list[str]
+    """None where nobody translated yet, which only happens without the engine."""
+
+    sentences: list[str | None]

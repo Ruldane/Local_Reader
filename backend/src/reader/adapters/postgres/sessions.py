@@ -1,9 +1,13 @@
 """Reading sessions, the passages covered during them, and the notes they end with."""
 
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from psycopg import Connection
+from psycopg.sql import SQL, Identifier
+from psycopg.types.json import Jsonb
 
 from reader.adapters.postgres.rows import DictRow
 from reader.domain.anchors import Anchor, Span
@@ -12,6 +16,8 @@ from reader.domain.errors import NotFound
 from reader.domain.library import NoteRecord, SessionRecord, WordRange
 
 _SESSION = "id, book_id, number, started_at, finished_at"
+_NOTE = """id, book_id, title, file_name, coalesce(written_markdown, markdown) AS markdown,
+           created_at, written_by"""
 
 
 class SessionStore:
@@ -100,9 +106,9 @@ class SessionStore:
         self, book_id: UUID, session_id: UUID, title: str, file_name: str, markdown: str
     ) -> NoteRecord:
         row = self._db.execute(
-            """INSERT INTO notes (id, book_id, session_id, title, file_name, markdown)
+            f"""INSERT INTO notes (id, book_id, session_id, title, file_name, markdown)
                VALUES (%s, %s, %s, %s, %s, %s)
-               RETURNING id, book_id, title, file_name, markdown, created_at""",
+               RETURNING {_NOTE}""",
             [uuid4(), book_id, session_id, title, file_name, markdown],
         ).fetchone()
         assert row is not None
@@ -110,7 +116,7 @@ class SessionStore:
 
     def notes(self, book_id: UUID) -> list[NoteRecord]:
         rows = self._db.execute(
-            """SELECT id, book_id, title, file_name, markdown, created_at FROM notes
+            f"""SELECT {_NOTE} FROM notes
                WHERE book_id = %s ORDER BY created_at DESC""",
             [book_id],
         )
@@ -118,10 +124,50 @@ class SessionStore:
 
     def note(self, note_id: UUID) -> NoteRecord:
         row = self._db.execute(
-            """SELECT id, book_id, title, file_name, markdown, created_at FROM notes
+            f"""SELECT {_NOTE} FROM notes
                WHERE id = %s""",
             [note_id],
         ).fetchone()
         if row is None:
             raise NotFound("This note no longer exists.")
         return NoteRecord(**row)
+
+    def session_of_note(self, note_id: UUID) -> UUID:
+        return UUID(str(self._note_column(note_id, "session_id")))
+
+    def note_by_rules(self, note_id: UUID) -> str:
+        return str(self._note_column(note_id, "markdown"))
+
+    def _note_column(self, note_id: UUID, column: str) -> object:
+        row = self._db.execute(
+            SQL("SELECT {} AS value FROM notes WHERE id = %s").format(Identifier(column)), [note_id]
+        ).fetchone()
+        if row is None:
+            raise NotFound("This note no longer exists.")
+        return row["value"]
+
+    def earlier_reminders(self, note_id: UUID) -> list[str]:
+        """The gist and the last situation of the three sessions before this one."""
+        rows = self._db.execute(
+            """SELECT s.number, n.summary FROM notes n JOIN sessions s ON s.id = n.session_id
+               JOIN notes this ON this.id = %s JOIN sessions now ON now.id = this.session_id
+               WHERE s.book_id = now.book_id AND s.number < now.number AND n.summary IS NOT NULL
+               ORDER BY s.number DESC LIMIT 3""",
+            [note_id],
+        ).fetchall()
+        reminders = []
+        for row in reversed(rows):
+            points = [*row["summary"]["gist"], row["summary"]["leaves_off"]]
+            reminders.append(
+                f"Session {row['number']}: {' '.join(point['text'] for point in points)}"
+            )
+        return reminders
+
+    def save_summary(
+        self, note_id: UUID, markdown: str, summary: Mapping[str, Any], writer: str
+    ) -> None:
+        self._db.execute(
+            """UPDATE notes SET written_markdown = %s, summary = %s, written_by = %s
+               WHERE id = %s""",
+            [markdown, Jsonb(dict(summary)), writer, note_id],
+        )

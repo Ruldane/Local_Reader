@@ -5,6 +5,7 @@ __pycache__/
 .*_cache/
 .env
 .env.*
+.provider-secrets/
 *.epub
 *.pdf
 *.zip

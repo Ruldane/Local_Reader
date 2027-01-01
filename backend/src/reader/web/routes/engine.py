@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Response
 
 from reader.adapters.postgres.connection import transaction
+from reader.domain.writers import LOCAL
 from reader.use_cases.translate_sentences import translate_sentences
 from reader.web.dependencies import ServicesDep
 from reader.web.schemas import EngineOut, PackOut, SpeechIn, TranslationIn, TranslationOut
@@ -37,11 +38,14 @@ def speak(pack_id: PackId, body: SpeechIn, services: ServicesDep) -> Response:
 
 @router.post("/books/{book_id}/translations")
 def translate(book_id: UUID, body: TranslationIn, services: ServicesDep) -> TranslationOut:
+    with transaction(services.pool) as stores:
+        has_other_writer = stores.options.read().translate_with != LOCAL
     found = translate_sentences(
         book_id,
         body.target,
         body.sentences,
         services.engine,
         lambda: transaction(services.pool),
+        may_leave_gaps=has_other_writer,
     )
     return TranslationOut(sentences=found)

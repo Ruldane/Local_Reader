@@ -11,7 +11,8 @@ export const removePack = (pack: string) => request<Pack>("DELETE", `/engine/pac
 export const makeSpeech = (voice: string, text: string) =>
   request<Blob>("POST", `/engine/voices/${voice}/speech`, { body: { text }, expect: "blob" });
 
+/** A sentence is null when nobody translated it yet and this PC cannot. */
 export const translate = (book: string, target: Language, sentences: string[]) =>
-  request<{ sentences: string[] }>("POST", `/books/${book}/translations`, {
+  request<{ sentences: (string | null)[] }>("POST", `/books/${book}/translations`, {
     body: { target, sentences },
   });

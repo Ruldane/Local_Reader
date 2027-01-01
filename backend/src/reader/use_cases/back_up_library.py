@@ -15,6 +15,7 @@ from reader.domain.backup import (
     RestoreReport,
     UnreadableBackup,
     check_manifest,
+    sections_in,
 )
 
 type FileEntry = tuple[str, BinaryIO]  # a name inside the folder of the book, and its content
@@ -69,13 +70,14 @@ def back_up(archive: ArchiveWriter, files: Files, transaction: Transaction) -> N
 
 def restore(archive: ArchiveReader, files: Files, transaction: Transaction) -> RestoreReport:
     """Everything is added, or nothing is."""
-    check_manifest(archive.manifest())
+    manifest = archive.manifest()
+    check_manifest(manifest)
     restored: list[UUID] = []
     try:
         with transaction() as library:
             known = library.backup.book_digests()
             merge = Merge(set(known), set(known.values()), library.backup.shelf_names())
-            for section in SECTIONS:
+            for section in sections_in(manifest):
                 taken = (merge.take(section, entry) for entry in archive.section(section))
                 library.backup.add(section, (entry for entry in taken if entry is not None))
             for book in merge.added_books:

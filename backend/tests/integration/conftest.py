@@ -8,8 +8,10 @@ from uuid import uuid4
 import psycopg
 import pytest
 from fake_engine import FakeEngine
+from fake_models import FakeModels
 from fastapi.testclient import TestClient
 
+from reader.adapters.online import Keys
 from reader.main import create_app
 from reader.settings import Settings
 
@@ -23,7 +25,12 @@ def engine() -> Iterator[FakeEngine]:
 
 
 @pytest.fixture(scope="session")
-def client(tmp_path_factory, engine) -> Iterator[TestClient]:
+def models() -> FakeModels:
+    return FakeModels()
+
+
+@pytest.fixture(scope="session")
+def client(tmp_path_factory, engine, models) -> Iterator[TestClient]:
     if not SERVER:
         pytest.skip("READER_TEST_SERVER is not set")
     name = f"reader_test_{uuid4().hex[:8]}"
@@ -37,8 +44,9 @@ def client(tmp_path_factory, engine) -> Iterator[TestClient]:
                 site=None,
                 allowed_hosts=("testserver",),
                 engine_url=engine.url,
+                keys=Keys("test-key", None),
             )
-            with TestClient(create_app(settings)) as opened:
+            with TestClient(create_app(settings, models)) as opened:
                 yield opened
         finally:
             server.execute(f"DROP DATABASE {name} WITH (FORCE)")
