@@ -1,10 +1,11 @@
 /** The reading session: what was covered, and the English note it ends with. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { finishSession, listNotes, readSession } from "../../api/reading";
 import type { Note } from "../../api/types";
 import { Button, Problem } from "../../design/controls";
 import { SidePanel } from "../../design/SidePanel";
+import { type OpenFolder, openNotesFolder } from "../../platform/notesFolder";
+import { NoteView } from "./NoteView";
 import styles from "./SessionPanel.module.css";
 
 interface Props {
@@ -20,8 +21,11 @@ export function SessionPanel({ book, beforeFinish, onClose }: Props) {
   const notes = useQuery({ queryKey: ["notes", book], queryFn: () => listNotes(book) });
   const finishing = useMutation({
     mutationFn: async () => {
+      // The folder comes first, while the click still counts.
+      const folder = await openNotesFolder().catch((refusal: Error) => refusal);
       await beforeFinish();
-      return finishSession(book, localDay());
+      const note = await finishSession(book, localDay());
+      return folder && sendTo(folder, note);
     },
     onSuccess: () =>
       Promise.all([
@@ -46,6 +50,7 @@ export function SessionPanel({ book, beforeFinish, onClose }: Props) {
         <Button look="primary" disabled={finishing.isPending} onClick={() => finishing.mutate()}>
           Finish and write the note
         </Button>
+        <p role="status">{finishing.data}</p>
         {finishing.isError && <Problem error={finishing.error} />}
       </div>
       {notes.data && notes.data.length > 0 && (
@@ -60,32 +65,16 @@ export function SessionPanel({ book, beforeFinish, onClose }: Props) {
   );
 }
 
-function NoteView({ note, isOpen }: { note: Note; isOpen: boolean }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <details className={styles.note} open={isOpen}>
-      <summary>{note.title}</summary>
-      <div className={styles.tools}>
-        <Button
-          onClick={() =>
-            void navigator.clipboard.writeText(note.markdown).then(() => setCopied(true))
-          }
-        >
-          {copied ? "Copied" : "Copy Markdown"}
-        </Button>
-        <Button onClick={() => download(note)}>Download .md</Button>
-      </div>
-      <pre tabIndex={0}>{note.markdown}</pre>
-    </details>
-  );
-}
-
-function download(note: Note): void {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([note.markdown], { type: "text/markdown" }));
-  link.download = note.file_name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1_000);
+/** The note is already kept by the server, so a folder problem is told, not thrown. */
+async function sendTo(folder: OpenFolder | Error, note: Note): Promise<string> {
+  const again = "The note is written. Use Save to Obsidian below to send it.";
+  if (folder instanceof Error) return `${folder.message} ${again}`;
+  try {
+    const { fileName } = await folder.keep(note);
+    return `Saved in ${folder.name} as ${fileName}.`;
+  } catch {
+    return `${folder.name} could not be reached. ${again}`;
+  }
 }
 
 /** The reader's own date, which can differ from the server's. */

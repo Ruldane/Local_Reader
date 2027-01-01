@@ -9,7 +9,7 @@ export function Section({
 }: {
   title: string;
   about: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <section className={styles.section}>
