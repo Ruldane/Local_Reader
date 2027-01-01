@@ -29,6 +29,12 @@
   gap: 1rem;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .name {
   font: 600 1.75rem/1 var(--display);
 }

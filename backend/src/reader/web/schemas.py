@@ -254,3 +254,8 @@ class SearchHitOut(Schema):
 class Health(Schema):
     status: str
     books: int
+
+
+class RestoreOut(Schema):
+    added: int
+    already_there: int

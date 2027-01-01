@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from psycopg import Connection
 
+from reader.adapters.postgres.backup import BackupStore
 from reader.adapters.postgres.books import BookStore
 from reader.adapters.postgres.highlights import HighlightStore
 from reader.adapters.postgres.preferences import PreferenceStore
@@ -25,6 +26,7 @@ class Stores:
     preferences: PreferenceStore
     sessions: SessionStore
     search: SearchStore
+    backup: BackupStore
 
     @classmethod
     def on(cls, connection: Connection[DictRow]) -> "Stores":
@@ -36,4 +38,5 @@ class Stores:
             PreferenceStore(connection),
             SessionStore(connection),
             SearchStore(connection),
+            BackupStore(connection),
         )

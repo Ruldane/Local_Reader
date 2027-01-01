@@ -1,9 +1,11 @@
 """Book files and images on disk. Names are made by the application, never by the client."""
 
+import hashlib
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
+from typing import BinaryIO
 from uuid import UUID
 
 from reader.domain.books import Asset, BookFormat
@@ -36,6 +38,28 @@ class FileStore:
 
     def forget(self, book_id: UUID) -> None:
         shutil.rmtree(self._folder(book_id), ignore_errors=True)
+
+    def stored(self, book_id: UUID) -> Iterator[tuple[str, BinaryIO]]:
+        """Every file of a book, with its name inside the folder of the book."""
+        folder = self._folder(book_id)
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                with path.open("rb") as content:
+                    yield path.relative_to(folder).as_posix(), content
+
+    def restore(self, book_id: UUID, entries: Iterable[tuple[str, BinaryIO]]) -> None:
+        folder = self._folder(book_id)
+        (folder / "images").mkdir(parents=True, exist_ok=True)
+        for name, content in entries:
+            with (folder / name).open("wb") as output:
+                shutil.copyfileobj(content, output)
+
+    def digest(self, book_id: UUID, book_format: str) -> str:
+        path = self._folder(book_id) / f"book.{book_format}"
+        if not path.is_file():
+            return ""
+        with path.open("rb") as content:
+            return hashlib.file_digest(content, "sha256").hexdigest()
 
     def _folder(self, book_id: UUID) -> Path:
         return self._root / "books" / str(book_id)
