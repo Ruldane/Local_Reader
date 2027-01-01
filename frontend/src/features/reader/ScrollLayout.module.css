@@ -1,0 +1,35 @@
+.scroller {
+  height: 100%;
+  overflow-y: auto;
+  overflow-anchor: auto;
+  outline-offset: -4px;
+}
+
+.column {
+  display: grid;
+  justify-items: center;
+  gap: 2rem;
+  width: min(100%, calc(var(--measure) + 2 * clamp(1.25rem, 5vw, 5rem)));
+  min-height: 100%;
+  margin-inline: auto;
+  padding: 2.5rem clamp(1.25rem, 5vw, 5rem) 40vh;
+  background: var(--paper);
+  font-family: var(--reading);
+  font-size: var(--size);
+  line-height: var(--leading);
+}
+
+.column > button {
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.chapter {
+  width: 100%;
+  min-width: 0;
+}
+
+.chapter + .chapter {
+  padding-top: 4rem;
+}

@@ -1,0 +1,25 @@
+.count {
+  min-height: 1.5rem;
+  margin-block: 0.75rem;
+  color: var(--quiet);
+}
+
+.hit {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  border: 0;
+  border-top: 1px solid var(--paper-edge);
+  background: none;
+  text-align: left;
+}
+
+.hit:hover {
+  background: var(--paper-edge);
+}
+
+.hit > :first-child {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}

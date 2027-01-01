@@ -1,0 +1,114 @@
+"""Close the reading session and write its note."""
+
+from collections.abc import Sequence
+from datetime import date
+from uuid import UUID
+
+from reader.domain.anchors import Anchor, Span, merge_spans, slice_block
+from reader.domain.books import BlockKind
+from reader.domain.errors import InvalidRequest
+from reader.domain.key_sentences import pick_key_sentences
+from reader.domain.library import BookRecord, ChapterRecord, NoteRecord
+from reader.domain.progress import CursorKind
+from reader.domain.session_note import (
+    CoveredSection,
+    KeptPassage,
+    NoteContent,
+    describe_pages,
+    note_file_name,
+    note_title,
+    write_note,
+)
+from reader.use_cases.ports import Library
+
+
+def finish_session(library: Library, book_id: UUID, day: date) -> NoteRecord:
+    book = library.books.get(book_id)
+    session = library.sessions.open_session(book_id)
+    passages = library.sessions.passages(session.id) if session else []
+    if session is None or not passages:
+        raise InvalidRequest("Nothing has been read since the last note.")
+
+    last_note_at = library.sessions.last_finished_at(book_id)
+    chapters = library.books.chapters(book_id)
+    spans = merge_spans(passage.span for passage in passages)
+    content = NoteContent(
+        book_title=book.title,
+        author=book.author,
+        language=book.language,
+        session_number=session.number,
+        day=day,
+        minutes=max(1, round(sum(p.seconds for p in passages) / 60)),
+        sections=_covered_sections(library, book, chapters, spans),
+        highlights=[
+            KeptPassage(_chapter_at(chapters, h.span.start.block).title, h.quote, h.note)
+            for h in library.highlights.of_book(book_id)
+            if last_note_at is None or h.created_at > last_note_at
+        ],
+        resume_at=_resume_line(library, book, chapters),
+    )
+    note = library.sessions.add_note(
+        book_id, session.id, note_title(content), note_file_name(content), write_note(content)
+    )
+    library.sessions.finish(session.id)
+    return note
+
+
+def _covered_sections(
+    library: Library, book: BookRecord, chapters: Sequence[ChapterRecord], spans: Sequence[Span]
+) -> list[CoveredSection]:
+    """One section per chapter. Skipped passages are never read, not even to summarize."""
+    texts: list[str] = []
+    places: list[tuple[str, str]] = []
+    for chapter in chapters:
+        whole = Span(Anchor(chapter.first_block), Anchor(chapter.last_block + 1))
+        parts = [part for span in spans if (part := _intersection(span, whole))]
+        if not parts:
+            continue
+        pieces: list[str] = []
+        pages: list[int] = []
+        words = 0
+        for part in parts:
+            for block in library.books.blocks(book.id, part.start.block, part.end.block):
+                text = slice_block(block.content.text, block.number, part)
+                if block.content.kind is not BlockKind.HEADING:
+                    pieces.append(text)
+                words += len(text.split())
+                if text and block.content.page:
+                    pages.append(block.content.page)
+        texts.append("\n".join(pieces))
+        places.append((chapter.title, _describe(pages, words, chapter.word_count)))
+    sentences = pick_key_sentences(texts)
+    return [
+        CoveredSection(title, where, tuple(chosen))
+        for (title, where), chosen in zip(places, sentences, strict=True)
+    ]
+
+
+def _intersection(a: Span, b: Span) -> Span | None:
+    start, end = max(a.start, b.start), min(a.end, b.end)
+    return Span(start, end) if start < end else None
+
+
+def _describe(pages: Sequence[int], words: int, chapter_words: int) -> str:
+    if pages:
+        return describe_pages(pages)
+    share = min(100, round(100 * words / chapter_words)) if chapter_words else 100
+    return "all of it" if share >= 98 else f"{max(1, share)}% of it"
+
+
+def _chapter_at(chapters: Sequence[ChapterRecord], block: int) -> ChapterRecord:
+    return next(c for c in reversed(chapters) if c.first_block <= block)
+
+
+def _resume_line(library: Library, book: BookRecord, chapters: Sequence[ChapterRecord]) -> str:
+    bookmarks = library.progress.of_book(book.id)
+    names = {CursorKind.VISUAL: "Eyes", CursorKind.AUDIO: "Voice"}
+    lines = []
+    for kind, name in names.items():
+        if bookmark := bookmarks.get(kind):
+            words = library.books.word_position(book.id, bookmark.anchor)
+            share = round(100 * words / book.word_count) if book.word_count else 0
+            chapter = _chapter_at(chapters, bookmark.anchor.block)
+            lines.append(f"{name}: {chapter.title}, {share}% of the book.")
+    return " ".join(lines) or "At the beginning."

@@ -1,0 +1,69 @@
+"""What the use cases need from storage.
+
+`adapters/postgres` provides it in production. These names describe reading, not tables,
+and only hold what a use case really calls. Simple reads and writes skip this file:
+the web routes call the stores directly.
+"""
+
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+from reader.domain.anchors import Anchor, Span
+from reader.domain.coverage import Passage
+from reader.domain.highlights import HighlightDraft
+from reader.domain.library import (
+    BlockRecord,
+    BookRecord,
+    ChapterRecord,
+    HighlightRecord,
+    NoteRecord,
+    SessionRecord,
+)
+from reader.domain.progress import CursorKind, Progress
+
+
+class Books(Protocol):
+    def get(self, book_id: UUID) -> BookRecord: ...
+    def chapters(self, book_id: UUID) -> list[ChapterRecord]: ...
+    def blocks(self, book_id: UUID, first: int, last: int) -> list[BlockRecord]: ...
+    def passage_blocks(self, book_id: UUID, span: Span) -> list[BlockRecord]: ...
+    def word_position(self, book_id: UUID, anchor: Anchor) -> int: ...
+
+
+class Bookmarks(Protocol):
+    def of_book(self, book_id: UUID) -> dict[CursorKind, Progress]: ...
+    def lock(self, book_id: UUID, kind: CursorKind) -> Progress | None: ...
+    def save(self, book_id: UUID, kind: CursorKind, progress: Progress) -> None: ...
+
+
+class Highlights(Protocol):
+    def of_book(self, book_id: UUID) -> list[HighlightRecord]: ...
+    def add(self, book_id: UUID, draft: HighlightDraft) -> HighlightRecord: ...
+
+
+class Sessions(Protocol):
+    def open_session(self, book_id: UUID) -> SessionRecord | None: ...
+    def open_or_start(self, book_id: UUID) -> SessionRecord: ...
+    def last_finished_at(self, book_id: UUID) -> datetime | None: ...
+    def finish(self, session_id: UUID) -> None: ...
+    def passages(self, session_id: UUID) -> list[Passage]: ...
+    def add_passage(
+        self, session_id: UUID, passage: Passage, seconds: float, words: tuple[int, int]
+    ) -> None: ...
+    def add_note(
+        self, book_id: UUID, session_id: UUID, title: str, file_name: str, markdown: str
+    ) -> NoteRecord: ...
+
+
+class Library(Protocol):
+    """Everything above, sharing one transaction that the caller commits."""
+
+    @property
+    def books(self) -> Books: ...
+    @property
+    def progress(self) -> Bookmarks: ...
+    @property
+    def highlights(self) -> Highlights: ...
+    @property
+    def sessions(self) -> Sessions: ...

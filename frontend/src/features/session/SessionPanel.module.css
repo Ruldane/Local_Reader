@@ -1,0 +1,52 @@
+.now {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.now > :first-child {
+  font-size: 1.125rem;
+}
+
+.explain {
+  color: var(--quiet);
+}
+
+.notes {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+
+.notes h3 {
+  font: 600 1.25rem/1 var(--display);
+}
+
+.note {
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--paper-edge);
+}
+
+.note summary {
+  cursor: pointer;
+  font-weight: 560;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.note pre {
+  max-height: 24rem;
+  margin: 0;
+  overflow: auto;
+  padding: 0.9rem;
+  background: var(--paper-edge);
+  font:
+    0.8125rem/1.5 "Courier Prime",
+    monospace;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,25 @@
+/** Short names for the generated contracts. */
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type Anchor = Schemas["AnchorJson"];
+export type Span = Schemas["SpanJson"];
+export type Progress = Schemas["ProgressOut"];
+export type Book = Schemas["BookOut"];
+export type BookOnPile = Schemas["BookOnPileOut"];
+export type BookDetails = Schemas["BookDetailsOut"];
+export type Chapter = Schemas["ChapterOut"];
+export type Block = Schemas["BlockOut"];
+export type Highlight = Schemas["HighlightOut"];
+export type HighlightColor = Schemas["HighlightColor"];
+export type WordRange = Schemas["WordRangeOut"];
+export type Channel = Schemas["Channel"];
+export type Shelf = Schemas["ShelfOut"];
+export type Note = Schemas["NoteOut"];
+export type Session = Schemas["SessionOut"];
+export type SearchHit = Schemas["SearchHitOut"];
+export type Preferences = Schemas["PreferencesOut"];
+export type PreferenceValues = Schemas["ResolvedValues"];
+export type PreferenceChange = Schemas["PreferenceValues"];
+export type Scope = Schemas["Scope"];

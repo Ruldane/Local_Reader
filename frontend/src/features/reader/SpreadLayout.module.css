@@ -1,0 +1,114 @@
+.book {
+  --turn: clamp(2.5rem, 5cqw, 5rem);
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / auto minmax(0, max-content) auto;
+  justify-content: center;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.turn {
+  width: var(--turn);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+}
+
+.turn:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.turn:disabled {
+  opacity: 0.2;
+}
+
+.sheets {
+  --gutter: 7rem;
+  --margin: clamp(1.25rem, 3.2cqw, 3.5rem);
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  width: min(
+    100cqw - 2 * var(--turn) - 1rem,
+    2 * var(--measure) + var(--gutter) + 2 * var(--margin)
+  );
+  padding: clamp(1.75rem, 5vh, 3.25rem) var(--margin) 1rem;
+  border-radius: 3px;
+  /* Two sheets that dip into the fold, and the edges of the pages below. */
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 4.5rem),
+      rgb(var(--shade) / 0.09) calc(50% - 1px),
+      rgb(var(--shade) / 0.13) 50%,
+      transparent calc(50% + 4.5rem)
+    ),
+    var(--paper);
+  box-shadow:
+    4px 0 0 -1px var(--paper-edge),
+    -4px 0 0 -1px var(--paper-edge),
+    8px 1px 0 -2px var(--board-deep),
+    -8px 1px 0 -2px var(--board-deep),
+    0 24px 34px -24px rgb(var(--shade) / 0.55);
+  font-family: var(--reading);
+  font-size: var(--size);
+  line-height: var(--leading);
+}
+
+.window {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.columns {
+  height: 100%;
+  column-count: 2;
+  column-fill: auto;
+  column-gap: var(--gutter);
+  transform: translateX(calc(var(--page) * (-100% - var(--gutter))));
+}
+
+.folio {
+  color: var(--quiet);
+  font: 0.8125rem/1.4 var(--interface);
+  text-align: center;
+}
+
+/* One page at a time. The thread then runs along its left edge. */
+@container desk (max-width: 1040px) {
+  .sheets {
+    --gutter: 3rem;
+    width: min(100cqw - 2 * var(--turn) - 3.5rem, var(--measure) + 2 * var(--margin));
+    background: var(--paper);
+  }
+
+  .columns {
+    column-count: 1;
+  }
+}
+
+/* On a phone the page takes the whole width, and the arrows sit under the text. */
+@container desk (max-width: 620px) {
+  .book {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheets {
+    width: 100%;
+  }
+
+  .turn {
+    position: absolute;
+    bottom: 0;
+    z-index: 1;
+    width: 4rem;
+    height: 3.25rem;
+  }
+
+  .turn:last-child {
+    right: 0;
+  }
+}

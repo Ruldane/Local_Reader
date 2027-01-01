@@ -1,0 +1,12 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 1rem;
+  border: 1.5px solid var(--action);
+  border-radius: var(--round);
+  background: var(--paper);
+  box-shadow: 0 14px 24px -14px rgb(var(--shade) / 0.6);
+  pointer-events: auto;
+}

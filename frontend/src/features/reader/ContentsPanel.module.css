@@ -1,0 +1,25 @@
+.chapter {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  text-align: left;
+}
+
+.chapter:hover {
+  background: var(--paper-edge);
+}
+
+.chapter[aria-current] {
+  border-left-color: var(--eyes);
+  font-weight: 620;
+}
+
+.read {
+  color: var(--quiet);
+  font-weight: 400;
+}

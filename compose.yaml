@@ -1,0 +1,49 @@
+name: local-reader
+
+services:
+  reader:
+    image: local-reader:latest
+    build:
+      context: .
+      target: reader
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      READER_DATABASE_URL: postgresql://reader:${READER_DB_PASSWORD:-local-reader}@db:5432/reader
+    # Published on this PC only. Nobody else on the network can open the library.
+    ports: ["127.0.0.1:${READER_PORT:-4400}:8000"]
+    volumes: ["library:/data/library"]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # No published port: only the reader can reach the database.
+    environment:
+      POSTGRES_DB: reader
+      POSTGRES_USER: reader
+      POSTGRES_PASSWORD: ${READER_DB_PASSWORD:-local-reader}
+    volumes: ["database:/var/lib/postgresql/data"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reader -d reader"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  library:
+  database:
+
+networks:
+  default:
+    ipam:
+      # A fixed range, because Docker runs out of automatic ones on a PC with many projects.
+      config: [{ subnet: "${READER_SUBNET:-10.213.44.0/28}" }]

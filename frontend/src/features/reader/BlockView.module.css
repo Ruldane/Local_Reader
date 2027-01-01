@@ -1,0 +1,125 @@
+.paragraph,
+.quote,
+.item {
+  white-space: pre-line;
+  text-align: var(--align);
+  text-indent: 0;
+  hyphens: auto;
+  orphans: 2;
+  widows: 2;
+}
+
+.paragraph + .paragraph {
+  text-indent: 1.4em;
+}
+
+.heading {
+  margin: 0 0 1.1em;
+  font: 600 2em/1.05 var(--display);
+  break-after: avoid;
+  text-wrap: balance;
+}
+
+h3.heading {
+  margin: 1.4em 0 0.6em;
+  font-size: 1.45em;
+}
+
+.quote {
+  margin: 1em 0 1em 1.6em;
+  font-style: italic;
+}
+
+.item {
+  margin: 0.35em 0 0.35em 1.4em;
+}
+
+.item::before {
+  content: "";
+  float: left;
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0.6em 0 0 -1.1em;
+  background: var(--quiet);
+}
+
+.code {
+  margin: 1em 0;
+  font:
+    0.85em/1.5 "Courier Prime",
+    monospace;
+  white-space: pre-wrap;
+}
+
+.figure {
+  margin: 1em 0;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.figure img {
+  max-width: 100%;
+  max-height: 65vh;
+}
+
+.divider {
+  width: 4.5rem;
+  margin: 1.8em auto;
+  border: 0;
+  border-top: 3px dotted var(--line);
+}
+
+.scan {
+  color: var(--quiet);
+  font-family: var(--interface);
+  font-size: 1rem;
+}
+
+.segment[data-em] {
+  font-style: italic;
+}
+
+.quote .segment[data-em] {
+  font-style: normal;
+}
+
+.segment[data-strong] {
+  font-weight: 700;
+}
+
+/* Color is never the only sign: each highlight has its own underline. */
+.segment[data-highlight] {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 55%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.segment[data-color="saffron"] {
+  background: var(--saffron);
+}
+
+.segment[data-color="rose"] {
+  background: var(--rose);
+  text-decoration-style: wavy;
+}
+
+.segment[data-color="sage"] {
+  background: var(--sage);
+  text-decoration-style: dashed;
+}
+
+.segment[data-color="lilac"] {
+  background: var(--lilac);
+  text-decoration-style: double;
+}
+
+.segment[data-spoken] {
+  background: var(--spoken);
+  box-shadow: 0 0 0 0.12em var(--spoken);
+}
+
+.segment[data-spoken][data-highlight] {
+  outline: 2px solid var(--voice);
+}

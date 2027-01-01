@@ -1,0 +1,33 @@
+.thread {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.thread path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hole {
+  stroke: var(--line);
+  stroke-width: 3px;
+}
+
+.eyes {
+  stroke: var(--eyes);
+  stroke-width: 3px;
+}
+
+.voice {
+  stroke: var(--voice);
+  stroke-width: 3px;
+}
+
+.thread .needle {
+  stroke-width: 5px;
+  stroke-linecap: butt;
+  transition: transform var(--calm) var(--settle);
+}

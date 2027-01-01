@@ -1,0 +1,4 @@
+.excerpt mark {
+  background: var(--saffron);
+  color: inherit;
+}

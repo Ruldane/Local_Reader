@@ -1,0 +1,32 @@
+.rail {
+  position: relative;
+  width: 24px;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* A chapter starts here. */
+.knot {
+  position: absolute;
+  left: -7px;
+  width: 6px;
+  height: 2px;
+  background: var(--quiet);
+}
+
+.label {
+  position: absolute;
+  left: 34px;
+  z-index: 2;
+  max-width: 16rem;
+  overflow: hidden;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--round);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}

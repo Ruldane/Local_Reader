@@ -1,0 +1,17 @@
+"""Problems a reader can run into, named in the language of the product."""
+
+
+class ReaderError(Exception):
+    """Base class. The message is shown to the reader as is."""
+
+
+class NotFound(ReaderError):
+    """The thing asked for does not exist."""
+
+
+class InvalidRequest(ReaderError):
+    """The request breaks a reading rule."""
+
+
+class UnsupportedBook(ReaderError):
+    """The file cannot be read: unknown format, damaged, or protected."""

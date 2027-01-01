@@ -1,0 +1,96 @@
+"""What the library holds: books, chapters, highlights, sessions and notes."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
+
+from reader.domain.anchors import Span
+from reader.domain.books import Block, BookFormat
+from reader.domain.coverage import Channel
+from reader.domain.highlights import HighlightColor
+
+
+@dataclass(frozen=True)
+class BookRecord:
+    id: UUID
+    title: str
+    author: str
+    language: str
+    format: BookFormat
+    word_count: int
+    block_count: int
+    cover: str | None
+    imported_at: datetime
+    opened_at: datetime | None
+
+
+@dataclass(frozen=True)
+class ChapterRecord:
+    number: int
+    title: str
+    first_block: int
+    last_block: int
+    first_word: int
+    word_count: int
+
+
+@dataclass(frozen=True)
+class BlockRecord:
+    number: int
+    first_word: int
+    content: Block
+
+
+@dataclass(frozen=True)
+class ShelfRecord:
+    id: UUID
+    name: str
+    book_ids: list[UUID]
+
+
+@dataclass(frozen=True)
+class HighlightRecord:
+    id: UUID
+    book_id: UUID
+    span: Span
+    quote: str
+    color: HighlightColor
+    note: str
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class WordRange:
+    """A stretch of the book measured in words, which is what progress drawings need."""
+
+    channel: Channel
+    first_word: int
+    last_word: int
+
+
+@dataclass(frozen=True)
+class SessionRecord:
+    id: UUID
+    book_id: UUID
+    number: int
+    started_at: datetime
+    finished_at: datetime | None
+
+
+@dataclass(frozen=True)
+class NoteRecord:
+    id: UUID
+    book_id: UUID
+    title: str
+    file_name: str
+    markdown: str
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class SearchHit:
+    book_id: UUID
+    book_title: str
+    chapter_title: str
+    block: int
+    excerpt: str

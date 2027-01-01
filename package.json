@@ -1,0 +1,17 @@
+{
+  "name": "local-reader",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "docker compose up -d --build --wait",
+    "stop": "docker compose -f compose.yaml -f compose.dev.yaml stop",
+    "dev": "npm run dev:api && npm --prefix frontend run dev",
+    "dev:api": "docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait db api",
+    "contracts": "npx --yes -p typescript@5 -p openapi-typescript@7 openapi-typescript http://127.0.0.1:4401/openapi.json -o frontend/src/api/schema.d.ts",
+    "test": "npm run test:interface && npm run test:api",
+    "test:interface": "npm --prefix frontend test",
+    "test:api": "docker compose -f compose.yaml -f compose.dev.yaml run --rm --build checks",
+    "check": "npm --prefix frontend run types && docker compose -f compose.yaml -f compose.dev.yaml run --rm --build checks sh -c \"ruff check --no-cache . && ruff format --check --no-cache . && mypy --cache-dir=/tmp/mypy\""
+  }
+}

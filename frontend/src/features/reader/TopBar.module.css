@@ -1,0 +1,54 @@
+.bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem clamp(0.5rem, 1.5vw, 1.25rem);
+}
+
+.where {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.where h1,
+.where p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where h1 {
+  font: 600 1.4rem/1.2 var(--display);
+}
+
+.where p {
+  color: var(--quiet);
+}
+
+.panels {
+  display: flex;
+}
+
+@media (max-width: 820px) {
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.5rem;
+  }
+
+  .panels {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
+  .panels button {
+    padding-inline: 0.55rem;
+  }
+
+  .where p {
+    display: none;
+  }
+}

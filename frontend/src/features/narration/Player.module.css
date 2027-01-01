@@ -1,0 +1,87 @@
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.main {
+  min-width: 11rem;
+  background: var(--voice);
+  border-color: var(--voice);
+  color: var(--paper);
+}
+
+.main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--voice) 84%, var(--ink));
+}
+
+.follow,
+.select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+}
+
+.follow input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--voice);
+}
+
+.select span {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.select select {
+  max-width: 13rem;
+  min-height: 2.1rem;
+  padding: 0 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--round);
+  background: var(--paper);
+}
+
+.notice {
+  color: var(--quiet);
+}
+
+.settings {
+  display: contents;
+}
+
+.more {
+  display: none;
+}
+
+/* Narrow screens: the settings wait behind their button, so the book keeps its height. */
+@media (max-width: 1240px) {
+  .more {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .settings {
+    display: none;
+  }
+
+  .settings[data-open="true"] {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .away {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .settings {
+    order: 2;
+  }
+}

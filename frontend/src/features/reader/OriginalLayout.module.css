@@ -1,0 +1,25 @@
+.original {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  height: 100%;
+}
+
+.frame {
+  display: grid;
+  place-items: start center;
+  min-height: 0;
+  overflow: auto;
+}
+
+.frame canvas {
+  background: #fff;
+  box-shadow: 0 18px 30px -20px rgb(var(--shade) / 0.6);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}

@@ -1,0 +1,86 @@
+.chapter {
+  display: grid;
+  gap: 1rem;
+}
+
+.chapter + .chapter {
+  margin-top: 2rem;
+}
+
+.chapter h3 {
+  font: 600 1.25rem/1.1 var(--display);
+}
+
+.chapter ul {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.mark {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.mark[data-focused="true"] .quote {
+  outline: 2px solid var(--action);
+  outline-offset: 5px;
+}
+
+.quote {
+  padding: 0;
+  border: 0;
+  background: none;
+  font:
+    1rem/1.5 "Literata Variable",
+    serif;
+  text-align: left;
+}
+
+.quote span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  white-space: pre-line;
+}
+
+.quote:hover {
+  text-decoration: underline;
+}
+
+.mark [data-color="saffron"] {
+  background: var(--saffron);
+}
+
+.mark [data-color="rose"] {
+  background: var(--rose);
+}
+
+.mark [data-color="sage"] {
+  background: var(--sage);
+}
+
+.mark [data-color="lilac"] {
+  background: var(--lilac);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tools > :last-child {
+  margin-left: auto;
+}
+
+.swatch {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+
+.swatch[aria-pressed="true"] {
+  border: 3px solid var(--ink);
+}

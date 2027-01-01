@@ -1,0 +1,101 @@
+/*
+ * The bindery. Greyboard, paper, book cloth, and two threads:
+ * red for what the eyes read, blue for what the voice read.
+ */
+:root {
+  --display: "Grenze", "Iowan Old Style", serif;
+  --interface: "Schibsted Grotesk Variable", "Segoe UI", sans-serif;
+
+  --cloth-bottle: #17493d;
+  --cloth-oxblood: #6d1f2b;
+  --cloth-mustard: #a8741a;
+  --cloth-slate: #3b4a57;
+  --cloth-plum: #4d2f54;
+  --cloth-rust: #9a4322;
+  --cloth-teal: #11616b;
+  --on-cloth: #f6f3e8;
+
+  --quick: 140ms;
+  --calm: 320ms;
+  --settle: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --round: 3px;
+}
+
+:root,
+[data-theme="paper"] {
+  color-scheme: light;
+  --board: #d3d9d5;
+  --board-deep: #bfc8c2;
+  --paper: #fcfdfb;
+  --paper-edge: #e6ebe7;
+  --ink: #16211d;
+  --quiet: #52605a;
+  --line: #b3beb8;
+  --action: #17493d;
+  --on-action: #fcfdfb;
+  --eyes: #c42f2a;
+  --voice: #25499a;
+  --saffron: #ffe08a;
+  --rose: #ffcfd0;
+  --sage: #c9e8c4;
+  --lilac: #ddd3fb;
+  --spoken: #dce6fb;
+  --shade: 22 33 29;
+}
+
+[data-theme="linen"] {
+  --board: #e2d9c6;
+  --board-deep: #cfc3aa;
+  --paper: #fbf6ea;
+  --paper-edge: #ece2cd;
+  --ink: #2b2318;
+  --quiet: #675a45;
+  --line: #c8bb9f;
+  --action: #6d1f2b;
+  --shade: 70 52 24;
+}
+
+[data-theme="lamp"],
+[data-theme="night"] {
+  color-scheme: dark;
+  --board: #17211e;
+  --board-deep: #0f1715;
+  --paper: #202c28;
+  --paper-edge: #2b3934;
+  --ink: #e4e8e1;
+  --quiet: #a3b0a9;
+  --line: #43534d;
+  --action: #a9d5c3;
+  --on-action: #11201b;
+  --eyes: #ff8474;
+  --voice: #8fb0ff;
+  --saffron: #6b5514;
+  --rose: #6e3438;
+  --sage: #2f5a3a;
+  --lilac: #4b4178;
+  --spoken: #2a3f66;
+  --shade: 0 0 0;
+}
+
+[data-theme="night"] {
+  --board: #000000;
+  --board-deep: #000000;
+  --paper: #000000;
+  --paper-edge: #161a19;
+  --ink: #c9cec8;
+  --line: #2f3835;
+}
+
+[data-theme="contrast"] {
+  --board: #ffffff;
+  --board-deep: #ffffff;
+  --paper: #ffffff;
+  --paper-edge: #ffffff;
+  --ink: #000000;
+  --quiet: #1e1e1e;
+  --line: #000000;
+  --action: #000000;
+  --on-action: #ffffff;
+  --eyes: #a80000;
+  --voice: #0029a8;
+}
