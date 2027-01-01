@@ -1,9 +1,9 @@
 <img src="docs/images/banner.svg" alt="Local Reader, a private reading room for long books. Every page you read, every page you hear, leaves a stitch in its binding." width="100%">
 
 **Read, listen, highlight and take notes on your own books, on your own PC.**
-No account, no cloud, no AI. EPUB, PDF and plain text.
+No account and no cloud. Everything works without AI, and AI is there if you ask for it. EPUB, PDF and plain text.
 
-[Start](#start) · [The thread](#the-thread) · [What you can do](#what-you-can-do) · [Without AI](#without-ai) · [Architecture](#architecture) · [Not there yet](#not-there-yet)
+[Start](#start) · [The thread](#the-thread) · [What you can do](#what-you-can-do) · [Who writes](#who-writes-this-pc-a-key-or-your-agent) · [Without AI](#without-ai) · [Architecture](#architecture) · [Not there yet](#not-there-yet)
 
 ![The library: a pile of cloth bound books with their sewing exposed](docs/images/library.jpg)
 
@@ -45,18 +45,28 @@ Open a book and the same thread runs down the middle, where the pages are bound.
 
 **Read your way.** Four layouts: an open book, a continuous scroll, one large sentence at a time, or the original pages of a PDF. Five color themes, four typefaces, and sliders for size, spacing and line length. A choice can apply to every book, to one shelf, or to this book only.
 
-**Listen.** The voices installed on your PC read from any page, and the spoken sentence is marked as they go. The eyes and the voice keep separate places, so you can listen ahead and still come back to your page. Speed and a sleep timer are in the player.
+**Listen.** A voice reads from any page, and the spoken sentence is marked as it goes. Use the voices of your PC, or install a natural one in Settings. The eyes and the voice keep separate places, so you can listen ahead and still come back to your page. Speed and a sleep timer are in the player.
 
 ![One sentence at a time, with the Lamp theme and the Look panel](docs/images/lamp.jpg)
+
+**Read in two languages.** See an English book in French, a French book in English, or both at once, sentence by sentence. Read one language and listen to the other. Select a few words to translate only those.
+
+![A technical book in English with its French translation under each paragraph](docs/images/bilingual.jpg)
 
 **Mark.** Select text, pick one of four colors, write a note. Each color also has its own underline, so color is never the only clue.
 
 **Find.** Search one book or the whole library. Results show the sentence, the chapter and the book, and open on the right page.
 
-**Keep a trace.** Finish a session and get a Markdown note, ready for Obsidian: what you read, key sentences, your highlights, and where to resume.
+**Keep a trace.** Finish a session and get a note: what you read, key sentences, your highlights, and where to resume. Choose a folder of your Obsidian vault once, and each note lands there by itself.
+
+**Remember what you read.** Ask for a real summary of the pages of that session, even when it starts and stops in the middle of a chapter. It says what happened or what was explained, what stays open, and asks you two or three questions to check yourself.
+
+![The Session panel with a summary written from the pages that were read](docs/images/summary.jpg)
+
+**Back it up.** One button puts the books, notes, highlights and translations in one file. Another brings back what is missing.
 
 <details>
-<summary><b>See a real session note</b></summary>
+<summary><b>See a session note made without AI</b></summary>
 
 ```markdown
 # The Last Ferry, reading session 1
@@ -95,8 +105,6 @@ Shortened here. The real file also has Obsidian properties at the top.
 
 </details>
 
-![The Session panel with a finished note](docs/images/session.jpg)
-
 ### Everything from the keyboard
 
 | Key | Action |
@@ -111,9 +119,50 @@ Shortened here. The real file also has Obsidian properties at the top.
 | <kbd>A</kbd> | Look |
 | <kbd>Esc</kbd> | Close the panel |
 
+## Who writes: this PC, a key, or your agent
+
+Settings has one choice for summaries and another for translations. **This PC** is the default for both.
+
+| Choice | Summaries | Translations | Costs | What leaves the PC |
+| --- | --- | --- | --- | --- |
+| **This PC** | Key sentences picked by rules | A small model. Fine to follow a text, weak on technical terms and style | Nothing | Nothing |
+| **API key** | Claude or GPT | Claude or GPT, chapter by chapter | Shown before each click | The passages you read, or the chapter |
+| **MCP** | Your Claude Code or Codex | The same, chapter by chapter | Counts in your subscription | The same, through your agent |
+
+![The Settings window, with the choice of who writes](docs/images/writers.jpg)
+
+**Choosing sends nothing.** Each summary and each chapter starts with its own click. "See what is sent" shows the exact text first.
+
+**With an API key.** Create a file named `.env` in this folder, add one line or both, then run `npm start`:
+
+```text
+ANTHROPIC_API_KEY=your key
+OPENAI_API_KEY=your key
+```
+
+The key stays in that file. It is never shown in the app, saved in the library, or put in a backup. Claude Opus 5.6 requires Anthropic to keep requests for 30 days.
+
+**With Claude Code or Codex.** An app in Docker cannot start a program on your PC, so a small helper does it. Open a second terminal and leave it open:
+
+```powershell
+npm run agents
+```
+
+From then on, one click in the app starts your agent. It gets this one task, the tools of Local Reader, and no others: it cannot read your files. You can also connect an agent by hand and ask it to "do the requests waiting in Local Reader":
+
+```powershell
+claude mcp add --transport http local-reader http://127.0.0.1:4400/mcp
+```
+
+```powershell
+codex mcp add local-reader --url http://127.0.0.1:4400/mcp
+```
+
+**How a summary stays honest.** The writer only receives what you read in that session, never what you skipped. It must name the lines behind each sentence. The app refuses a source that does not exist or a quote that is not word for word, and lists any number or name it could not find under "To check in the book". It can still be wrong, and each note says so.
+
 ## Without AI
 
-Nothing here calls a model, local or remote. Each feature that looks clever is a plain rule you can read:
+Everything in this table works with no model at all, local or remote. Each feature that looks clever is a plain rule you can read:
 
 | Feature | How it works | Where |
 | --- | --- | --- |
@@ -121,18 +170,19 @@ Nothing here calls a model, local or remote. Each feature that looks clever is a
 | What was really read | Time on screen compared with the number of words | [`coverage.py`](backend/src/reader/domain/coverage.py) |
 | Language of a book | Counting common words | [`language.py`](backend/src/reader/domain/language.py) |
 | Search | PostgreSQL full text search | [`search.py`](backend/src/reader/adapters/postgres/search.py) |
-| Voice | Speech built into the PC, offline voices only | [`speech.ts`](frontend/src/platform/speech.ts) |
+| Voice | Speech built into the PC, offline voices only | [`deviceSpeech.ts`](frontend/src/platform/deviceSpeech.ts) |
 | Session note | A template filled with facts | [`session_note.py`](backend/src/reader/domain/session_note.py) |
 
 ## Your books stay yours
 
 * The app answers on `127.0.0.1` only, so other devices on your network cannot open it.
 * The page is not allowed to contact any other site. Fonts are included.
+* The app contacts another site in two cases only, each after a click: to install a voice or a translation, and to ask the writer you chose.
 * Your original file is never changed. The library keeps its own copy.
 * A lost connection or a closed window does not lose your page: it waits in the browser and is saved later.
 * If two windows move the same book, the app asks which page to keep.
 
-Books and notes live in two Docker volumes, `local-reader_library` and `local-reader_database`. There is no backup button yet. `docker compose down -v` erases both.
+Books and notes live in two Docker volumes, `local-reader_library` and `local-reader_database`. Save them with **Settings**, then **Download a backup**. `docker compose down -v` erases both.
 
 ## Architecture
 
@@ -149,19 +199,25 @@ flowchart LR
   subgraph server [Python]
     web["web<br/>HTTP routes"] --> cases["use_cases<br/>one file per action"]
     cases --> domain["domain<br/>the rules"]
-    adapters["adapters<br/>EPUB, PDF, PostgreSQL"] --> domain
+    adapters["adapters<br/>EPUB, PDF, PostgreSQL, online models"] --> domain
   end
+  engine["engine<br/>natural voices, translation"]
+  agent["Claude Code or Codex<br/>optional"]
   api --> web
   adapters --> db[(PostgreSQL)]
   adapters --> files[(Book files)]
+  adapters --> engine
+  agent -->|MCP| web
 ```
 
 ```text
 backend/src/reader/
   domain/       The rules. Standard Python, no library.
   use_cases/    Import a book, move a bookmark, finish a session...
-  adapters/     Everything that reads a format or talks to PostgreSQL.
-  web/          HTTP in, HTTP out.
+  adapters/     Everything that reads a format or talks to something else.
+  web/          HTTP in, HTTP out. The MCP tools too.
+engine/         Natural voices and translation, in a container of their own.
+scripts/        The helper that starts Claude Code or Codex.
 frontend/src/
   core/         Logic without React: narration, sentences, thread, saving.
   platform/     What the browser provides: voices, storage, address bar.
@@ -170,7 +226,7 @@ frontend/src/
   api/          Calls to the server, with types generated from it.
 ```
 
-A [test](backend/tests/unit/test_architecture.py) fails when a rule imports a detail, or when a Python file passes 400 lines. The longest file in the project today has 265.
+A [test](backend/tests/unit/test_architecture.py) fails when a rule imports a detail, or when a Python file passes 400 lines. The longest file in the project today has 312.
 
 To see where a change goes, read [docs/architecture.md](docs/architecture.md). It follows one page turn from the key press to the database.
 
@@ -187,7 +243,7 @@ The interface is on http://127.0.0.1:4402 and reloads as you type. The API is on
 | --- | --- |
 | `npm test` | All tests. The API tests use a temporary database, never yours |
 | `npm run check` | Types and style, both sides |
-| `npm run contracts` | Regenerate the API types after changing a route (`npm run dev` must be on) |
+| `npm run contracts` | Regenerate the API types after changing a route |
 
 Python runs in Docker, so you do not need to install it.
 
@@ -199,19 +255,32 @@ Python runs in Docker, so you do not need to install it.
 | "No sound came out" | Some built in browsers list voices but play nothing. Use Chrome or Edge |
 | Port 4400 is already used | Put `READER_PORT=4500` in a file named `.env`, then `npm start` |
 | Docker says the network range overlaps | Put `READER_SUBNET=10.213.60.0/28` in `.env`, then `npm start` |
+| "The helper is not running" | Run `npm run agents` in this folder and leave the window open |
+| "Refused the key" | Check the line in `.env`, then run `npm start` again |
+| The agent "ended without handing over its work" | Start `claude` or `codex` in a terminal once, to check that you are signed in and have not reached your limit |
 | A scanned PDF has no text to select or hear | Read it in the original layout. Text recognition is not there yet |
 
 ## Not there yet
 
-This first version is everything that works without AI. Planned next, and **not** in the app today:
+Planned, and **not** in the app today:
 
-* Translation, and session notes in English for books in other languages
-* Natural sounding voices that run on the PC
+* Translation between other languages than English and French
 * Text recognition for scanned PDFs
 * Import from Google Drive
 * Gaming and Night modes
-* A server for AI assistants (MCP), always optional
 
 Also good to know: in the original PDF layout you can read and turn pages, while selecting and highlighting happen in the other layouts. Protected books (DRM) are refused.
 
 The story in the screenshots, *The Last Ferry*, was written for this project and comes with the app. The other books are invented.
+
+## Credits
+
+Nothing below is in this repository. Each one is downloaded from its author when you press Install.
+
+| What | From | License |
+| --- | --- | --- |
+| French voice | Piper, trained on the SIWIS French Speech Synthesis Database | CC BY 4.0 |
+| English voice | Piper, trained on LJ Speech | Public domain |
+| Translation, both ways | OPUS MT, by the Helsinki NLP group | CC BY 4.0 |
+
+The Piper program is under the GPL. It lives in the `engine` container only, and the app talks to it over HTTP.

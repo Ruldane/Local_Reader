@@ -6,7 +6,7 @@
  * with one task and only the tools of Local Reader, and waits for it to finish.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -72,7 +72,7 @@ function run(agent, request, address) {
       cwd: folder,
       shell: IS_WINDOWS,
       stdio: ["pipe", "pipe", "pipe"],
-      env: withoutSession(process.env),
+      env: cleaned(process.env),
     });
     let said = "";
     for (const stream of [child.stdout, child.stderr]) {
@@ -89,11 +89,13 @@ function run(agent, request, address) {
   });
 }
 
-/** Started from inside an agent, the new one would believe it belongs to that conversation. */
-export const withoutSession = (variables) =>
-  Object.fromEntries(
-    Object.entries(variables).filter(([name]) => !/^(CLAUDECODE|CLAUDE_CODE_)/i.test(name)),
-  );
+/**
+ * Started from inside an agent, the new one would believe it belongs to that conversation.
+ * And with a key in sight it would send a bill, when the app promised the subscription.
+ */
+const KEPT_BACK = /^(CLAUDECODE$|CLAUDE_CODE_(?!OAUTH_TOKEN|GIT_BASH_PATH)|ANTHROPIC_|OPENAI_|CODEX_API_KEY$)/i;
+export const cleaned = (variables) =>
+  Object.fromEntries(Object.entries(variables).filter(([name]) => !KEPT_BACK.test(name)));
 
 function stop(child) {
   if (IS_WINDOWS) spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
@@ -110,8 +112,16 @@ async function post(address, path, body) {
   return reply.status === 204 ? null : reply.json();
 }
 
+const settingsFile = () => {
+  const file = new URL("../.env", import.meta.url);
+  return existsSync(file) ? readFileSync(file, "utf8") : "";
+};
+
+/** Only the port is read from `.env`. The keys next to it are none of this program's business. */
+export const portIn = (text) => text.match(/^\s*READER_PORT\s*=\s*["']?(\d+)/m)?.[1] ?? "4400";
+
 async function main() {
-  const address = process.env.READER_ADDRESS ?? `http://127.0.0.1:${process.env.READER_PORT ?? 4400}`;
+  const address = `http://127.0.0.1:${process.env.READER_PORT ?? portIn(settingsFile())}`;
   const agents = Object.keys(AGENTS).filter((id) => isInstalled(AGENTS[id]));
   if (!agents.length) {
     console.error("Neither Claude Code nor Codex was found on this PC. Install one of them first.");

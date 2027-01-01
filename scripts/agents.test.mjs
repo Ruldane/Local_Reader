@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { AGENTS, lastLine, taskFor, withoutSession } from "./agents.mjs";
+import { AGENTS, cleaned, lastLine, portIn, taskFor } from "./agents.mjs";
 
 test("Claude Code gets the tools of Local Reader and no other", () => {
   const folder = mkdtempSync(join(tmpdir(), "agents-test-"));
@@ -28,9 +28,21 @@ test("Codex cannot write on this PC or look on the web", () => {
 
 test("the task names the request", () => assert.match(taskFor("abc"), /request_id abc/));
 
-test("an agent never inherits the conversation that started the helper", () => {
-  const kept = withoutSession({ PATH: "p", CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli" });
+test("an agent never inherits a conversation, or a key that would send a bill", () => {
+  const kept = cleaned({
+    PATH: "p",
+    CLAUDECODE: "1",
+    CLAUDE_CODE_ENTRYPOINT: "cli",
+    ANTHROPIC_API_KEY: "a",
+    OPENAI_API_KEY: "b",
+  });
   assert.deepEqual(kept, { PATH: "p" });
+});
+
+test("the helper finds the port the app was given", () => {
+  assert.equal(portIn(""), "4400");
+  assert.equal(portIn("ANTHROPIC_API_KEY=x\nREADER_PORT=4500\n"), "4500");
+  assert.equal(portIn("# READER_PORT=4500"), "4400");
 });
 
 test("the last thing said is the useful one", () => {

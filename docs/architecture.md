@@ -43,6 +43,29 @@ sequenceDiagram
 
 Meanwhile `core/readingClock` measures how long the page that just left was visible. The server compares that time with the number of words and decides whether to sew it.
 
+## One summary by an agent
+
+```mermaid
+sequenceDiagram
+  actor You
+  participant App as Local Reader
+  participant Helper as npm run agents
+  participant Agent as Claude Code or Codex
+  You->>App: Write the summary
+  App->>App: save a request, waiting
+  Helper->>App: anything for me?
+  App-->>Helper: this request
+  Helper->>Agent: start, with this one task
+  Agent->>App: reader_read_request (MCP)
+  App-->>Agent: the guide, and the lines that were read
+  Agent->>App: reader_submit_summary
+  App->>App: check_summary
+  App-->>Agent: what to correct, or saved
+  App-->>You: the note
+```
+
+With an API key the path is the same, without the helper: `use_cases/write_online.py` takes the request and calls the service. Both end in `use_cases/keep_writing.py`, so **one door checks everything**, whoever wrote it.
+
 ## Ideas worth knowing
 
 **Anchor.** A place in a book is a block number and a character offset, not a page number. Pages change with the text size, anchors do not. Bookmarks, highlights, search results and narration all use them.
@@ -53,6 +76,12 @@ Meanwhile `core/readingClock` measures how long the page that just left was visi
 
 **Coverage.** A bookmark says where you are. Coverage says what you read. The thread, the percentage sewn and the session note come from coverage.
 
+**Material.** `domain/material.py` turns what was read into numbered lines, `s1`, `s2`. A writer sees nothing else, and must cite them. Skipped pages are counted, never shown, so a summary cannot spoil them.
+
+**Request.** A summary or a chapter asked of another writer is a row in `requests`. It is the approval of the reader: one row, one writer, one piece of text. A failed request is never sent again without a new click.
+
+**Two versions of a note.** The note made by rules is always written first and never replaced. The summary is kept beside it, so a failure loses nothing.
+
 **Preferences.** Three layers: everywhere, shelf, book. The narrowest wins, setting by setting. The server also returns where each value comes from, which is how the Look panel can offer "Only this book. Undo".
 
 ## Where does my change go?
@@ -61,7 +90,13 @@ Meanwhile `core/readingClock` measures how long the page that just left was visi
 | --- | --- |
 | Open a new format | A new file in `adapters/documents`, and its entry where formats are listed |
 | Change what counts as read | `domain/coverage.py` |
-| Change the session note | `domain/session_note.py` |
+| Change the session note made by rules | `domain/session_note.py` |
+| Change how summaries are written | `adapters/guides/summary.md`, the instructions every writer gets |
+| Change what a summary must pass | `domain/summary.py` |
+| Add a model, or correct a price | `WRITERS` in `domain/writers.py` |
+| Change what an agent can do | `web/agent_tools.py` |
+| Change how an agent is started | `scripts/agents.mjs` |
+| Add a natural voice or a translation | `engine/src/engine/catalog.py` |
 | Add a setting | `SETTINGS` in `domain/preferences.py`, then `features/look` |
 | Add a layout | A component in `features/reader`, `layout.ts`, and the `layout` setting |
 | Add a color theme | `design/tokens.css`, and the `theme` setting |
@@ -76,8 +111,12 @@ After changing a route, run `npm run contracts`. The TypeScript types come from 
 
 | Plan | Here | Why |
 | --- | --- | --- |
-| Offline voices with Piper | Voices already on the PC | No model to download, works at once |
+| Piper voices only | Voices already on the PC too | Nothing to download, works at once |
 | Waiting moves in IndexedDB | `localStorage` | At most a few small records |
 | Several database roles | One role, no published port | One user on one PC |
 | Nested shelves | One level of shelves | Simpler, until someone needs more |
-| Notes always in English | Key sentences left out for other languages | There is no translation yet, and the note says so |
+| Notes always in English | Key sentences left out for other languages | The rules cannot translate. A written summary is always in English |
+| Keys in secret files | The `.env` file, or a file named by `ANTHROPIC_API_KEY_FILE` | One file to edit for one person |
+| A token for MCP | No token, and the door opens only when an agent is chosen | Any program on this PC can already reach the same address |
+| An agent picks up work by itself | A helper starts it on a click | The reader asked for a button that calls the agent at once |
+| A literary draft to approve | The chapter replaces the local translation at once | One click less. The original is always there |
