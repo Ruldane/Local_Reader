@@ -45,6 +45,6 @@ function explain(status: number, body: unknown): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
   return status >= 500
-    ? "Local Reader ran into a problem. Check that Docker is running, then try again."
+    ? "Local Reader ran into a problem. Try again. The details are in: docker compose logs reader"
     : "Local Reader could not accept this.";
 }

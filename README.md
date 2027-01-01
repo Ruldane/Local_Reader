@@ -258,6 +258,7 @@ Python runs in Docker, so you do not need to install it.
 | "The helper is not running" | Run `npm run agents` in this folder and leave the window open |
 | "Refused the key" | Check the line in `.env`, then run `npm start` again |
 | The agent "ended without handing over its work" | Start `claude` or `codex` in a terminal once, to check that you are signed in and have not reached your limit |
+| "Cannot save files in its library" | Free some disk space. If there is enough, give the folder back to the app: `docker compose exec -u 0 reader chown -R reader /data/library` |
 | A scanned PDF has no text to select or hear | Read it in the original layout. Text recognition is not there yet |
 
 ## Not there yet

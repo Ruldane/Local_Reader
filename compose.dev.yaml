@@ -8,6 +8,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # The user of the finished app. Both write in one library, so neither may lock the other out.
+    user: "10001"
     command: uvicorn reader.main:create_app --factory --host 0.0.0.0 --port 8000 --reload --reload-dir src
     environment:
       READER_DATABASE_URL: postgresql://reader:${READER_DB_PASSWORD:-local-reader}@db:5432/reader

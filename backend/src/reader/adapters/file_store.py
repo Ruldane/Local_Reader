@@ -4,12 +4,13 @@ import hashlib
 import re
 import shutil
 from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID
 
 from reader.domain.books import Asset, BookFormat
-from reader.domain.errors import NotFound
+from reader.domain.errors import LibraryNotWritable, NotFound
 
 _ASSET_NAME = re.compile(r"[a-z0-9]{1,64}\.(?:jpg|png|gif|webp)")
 
@@ -23,10 +24,11 @@ class FileStore:
     ) -> None:
         folder = self._folder(book_id)
         images = folder / "images"
-        images.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, folder / f"book.{book_format}")
-        for asset in assets:
-            (images / asset.name).write_bytes(asset.content)
+        with _writing():
+            images.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, folder / f"book.{book_format}")
+            for asset in assets:
+                (images / asset.name).write_bytes(asset.content)
 
     def book_file(self, book_id: UUID, book_format: BookFormat) -> Path:
         return _existing(self._folder(book_id) / f"book.{book_format}")
@@ -49,10 +51,11 @@ class FileStore:
 
     def restore(self, book_id: UUID, entries: Iterable[tuple[str, BinaryIO]]) -> None:
         folder = self._folder(book_id)
-        (folder / "images").mkdir(parents=True, exist_ok=True)
-        for name, content in entries:
-            with (folder / name).open("wb") as output:
-                shutil.copyfileobj(content, output)
+        with _writing():
+            (folder / "images").mkdir(parents=True, exist_ok=True)
+            for name, content in entries:
+                with (folder / name).open("wb") as output:
+                    shutil.copyfileobj(content, output)
 
     def digest(self, book_id: UUID, book_format: str) -> str:
         path = self._folder(book_id) / f"book.{book_format}"
@@ -63,6 +66,17 @@ class FileStore:
 
     def _folder(self, book_id: UUID) -> Path:
         return self._root / "books" / str(book_id)
+
+
+@contextmanager
+def _writing() -> Iterator[None]:
+    try:
+        yield
+    except OSError as error:
+        raise LibraryNotWritable(
+            "Local Reader cannot save files in its library. The disk may be full, or the folder "
+            'may belong to another user. See "If something is wrong" in the README.'
+        ) from error
 
 
 def _existing(path: Path) -> Path:

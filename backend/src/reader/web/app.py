@@ -15,6 +15,7 @@ from reader.domain.backup import UnreadableBackup
 from reader.domain.errors import (
     EngineUnavailable,
     InvalidRequest,
+    LibraryNotWritable,
     NotFound,
     ReaderError,
     UnsupportedBook,
@@ -43,6 +44,7 @@ _STATUS = {
     InvalidRequest: 422,
     UnsupportedBook: 415,
     UnreadableBackup: 415,
+    LibraryNotWritable: 507,
     EngineUnavailable: 503,
     WritingFailed: 502,
 }
