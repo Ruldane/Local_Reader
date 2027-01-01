@@ -6,7 +6,9 @@ from fastapi import APIRouter
 from reader.domain.coverage import Passage
 from reader.domain.errors import EngineUnavailable
 from reader.use_cases.finish_session import finish_session
+from reader.use_cases.kept_passages import kept_for_next_note
 from reader.use_cases.record_reading import record_reading
+from reader.use_cases.reset_session import reset_session
 from reader.web.dependencies import ReadingDep, ServicesDep, StoresDep
 from reader.web.schemas import (
     FinishSession,
@@ -41,7 +43,14 @@ def current_session(book_id: UUID, stores: ReadingDep) -> SessionOut:
         number=session.number if session else None,
         minutes=round(sum(p.seconds for p in passages) / 60),
         passages=len(passages),
+        kept=[highlight.id for highlight in kept_for_next_note(stores, book_id)],
     )
+
+
+@router.post("/session/reset", status_code=204)
+def reset(book_id: UUID, stores: StoresDep) -> None:
+    """Leave what was read so far out of the next note. Nothing is erased."""
+    reset_session(stores, book_id)
 
 
 @router.post("/session/finish", status_code=201)

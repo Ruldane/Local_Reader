@@ -48,6 +48,8 @@ export const removeHighlight = (id: string) => request<void>("DELETE", `/highlig
 export const readSession = (book: string) => request<Session>("GET", `/books/${book}/session`);
 export const finishSession = (book: string, day: string) =>
   request<Note>("POST", `/books/${book}/session/finish`, { body: { day } });
+/** What was read so far is left out of the next note. Nothing is erased. */
+export const resetSession = (book: string) => request<void>("POST", `/books/${book}/session/reset`);
 export const listNotes = (book: string) => request<Note[]>("GET", `/books/${book}/notes`);
 
 export const readPreferences = (book?: string) =>

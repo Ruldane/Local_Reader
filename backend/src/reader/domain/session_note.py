@@ -58,8 +58,9 @@ def note_file_name(content: NoteContent) -> str:
 
 
 def write_note(content: NoteContent) -> str:
-    parts = [_front_matter(content), f"# {plain(note_title(content))}", _covered(content)]
-    parts.append(_key_sentences(content))
+    parts = [_front_matter(content), f"# {plain(note_title(content))}"]
+    if content.sections:  # a note can also hold nothing but chosen passages
+        parts += [_covered(content), _key_sentences(content)]
     if content.highlights:
         parts.append(_highlights(content))
     parts.append(f"## Where to resume\n\n{plain(content.resume_at)}")

@@ -109,6 +109,8 @@ The Python code is the same and does not know where it runs. Only the environmen
 
 **Coverage.** A bookmark says where you are. Coverage says what you read. The thread, the percentage sewn and the session note come from coverage.
 
+**Session.** What was read between two notes. A reset ends it without a note: coverage keeps everything, the next note starts empty. Highlights do not belong to a session. They go in the next note made after them, reset or not, because the reader chose each one. `use_cases/kept_passages.py` has the rule.
+
 **Material.** `domain/material.py` turns what was read into numbered lines, `s1`, `s2`. A writer sees nothing else, and must cite them. Skipped pages are counted, never shown, so a summary cannot spoil them.
 
 **Request.** A summary or a chapter asked of another writer is a row in `requests`. It is the approval of the reader: one row, one writer, one piece of text. A failed request is never sent again without a new click.

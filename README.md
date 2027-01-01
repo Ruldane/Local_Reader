@@ -109,11 +109,11 @@ Google Docs are not files, so save one as Word or PDF first.
 
 ![A technical book in English with its French translation under each paragraph](docs/images/bilingual.jpg)
 
-**Mark.** Select text, pick one of four colors, write a note. Each color also has its own underline, so color is never the only clue.
+**Mark.** Select text, pick one of four colors, write a note. Each color also has its own underline, so color is never the only clue. **Send to my notes** puts a passage in your next note in one click, and the Session panel lists what waits there.
 
 **Find.** Search one book, all your books, or all your documents. Results show the sentence, the chapter and the book, and open on the right page.
 
-**Keep a trace.** Finish a session and get a note: what you read, key sentences, your highlights, and where to resume. Choose a folder of your Obsidian vault once, and each note lands there by itself.
+**Keep a trace.** Finish a session and get a note: what you read, key sentences, your highlights, and where to resume. Choose a folder of your Obsidian vault once, and each note lands there by itself. To leave out what you read or heard before, press **Reset the session**: the next note starts from there, and nothing is erased.
 
 **Remember what you read.** Ask for a real summary of the pages of that session, even when it starts and stops in the middle of a chapter. It says what happened or what was explained, what stays open, and asks you two or three questions to check yourself.
 

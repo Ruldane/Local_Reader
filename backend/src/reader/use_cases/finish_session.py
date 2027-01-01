@@ -21,6 +21,7 @@ from reader.domain.session_note import (
     note_title,
     write_note,
 )
+from reader.use_cases.kept_passages import kept_for_next_note
 from reader.use_cases.ports import Library
 
 type ToEnglish = Callable[[Sequence[str]], list[str]]
@@ -53,10 +54,12 @@ def _what_was_read(library: Library, book_id: UUID, day: date) -> tuple[SessionR
     book = library.books.get(book_id)
     session = library.sessions.open_session(book_id)
     passages = library.sessions.passages(session.id) if session else []
-    if session is None or not passages:
-        raise InvalidRequest("Nothing has been read since the last note.")
+    kept = kept_for_next_note(library, book_id)
+    if not passages and not kept:
+        raise InvalidRequest("Nothing has been read or sent to your notes since the last note.")
+    if session is None:
+        session = library.sessions.open_or_start(book_id)
 
-    last_note_at = library.sessions.last_finished_at(book_id)
     chapters = library.books.chapters(book_id)
     spans = merge_spans(passage.span for passage in passages)
     content = NoteContent(
@@ -65,12 +68,11 @@ def _what_was_read(library: Library, book_id: UUID, day: date) -> tuple[SessionR
         language=book.language,
         session_number=session.number,
         day=day,
-        minutes=max(1, round(sum(p.seconds for p in passages) / 60)),
+        minutes=max(1, round(sum(p.seconds for p in passages) / 60)) if passages else 0,
         sections=_covered_sections(library, book, chapters, spans),
         highlights=[
             KeptPassage(_chapter_at(chapters, h.span.start.block).title, h.quote, h.note)
-            for h in library.highlights.of_book(book_id)
-            if last_note_at is None or h.created_at > last_note_at
+            for h in kept
         ],
         resume_at=_resume_line(library, book, chapters),
     )

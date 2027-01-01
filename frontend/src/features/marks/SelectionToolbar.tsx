@@ -11,6 +11,8 @@ interface Props {
   canListen: boolean;
   onHighlight(color: HighlightColor): void;
   onNote(): void;
+  /** Put the passage in the next note, as it is. */
+  onSend(): void;
   onListen(): void;
   onReadFromHere(): void;
   /** What the Translate button opens. Without it there is no such button. */
@@ -22,7 +24,7 @@ const GAP = 12;
 
 export function SelectionToolbar(props: Props) {
   const { selected, canListen, translation } = props;
-  const { onHighlight, onNote, onListen, onReadFromHere, onClose } = props;
+  const { onHighlight, onNote, onSend, onListen, onReadFromHere, onClose } = props;
   const bar = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ left: 0, top: 0 });
   const [copied, setCopied] = useState(false);
@@ -88,6 +90,9 @@ export function SelectionToolbar(props: Props) {
         ))}
         <Button look="plain" onClick={onNote}>
           Note
+        </Button>
+        <Button look="plain" onClick={onSend}>
+          Send to my notes
         </Button>
         <Button
           look="plain"

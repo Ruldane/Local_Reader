@@ -25,7 +25,15 @@ export function MovedElsewhere({ onStay, onGo }: { onStay(): void; onGo(): void 
 
 const UNDO_TIME = 6_000;
 
-export function UndoHighlight({ onUndo, onDone }: { onUndo(): void; onDone(): void }) {
+interface UndoProps {
+  said: string;
+  /** Where to see what was just saved. */
+  onSee?: () => void;
+  onUndo(): void;
+  onDone(): void;
+}
+
+export function UndoHighlight({ said, onSee, onUndo, onDone }: UndoProps) {
   useEffect(() => {
     const timer = setTimeout(onDone, UNDO_TIME);
     return () => clearTimeout(timer);
@@ -33,7 +41,18 @@ export function UndoHighlight({ onUndo, onDone }: { onUndo(): void; onDone(): vo
   }, []);
   return (
     <div role="status" className={styles.notice}>
-      <p>Highlighted</p>
+      <p>{said}</p>
+      {onSee && (
+        <Button
+          look="plain"
+          onClick={() => {
+            onSee();
+            onDone();
+          }}
+        >
+          See my notes
+        </Button>
+      )}
       <Button
         look="plain"
         onClick={() => {

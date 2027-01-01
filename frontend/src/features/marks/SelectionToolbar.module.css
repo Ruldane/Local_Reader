@@ -12,6 +12,7 @@
 
 .tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.15rem;
 }
@@ -61,7 +62,6 @@
   }
 
   .tools {
-    flex-wrap: wrap;
     justify-content: center;
   }
 }

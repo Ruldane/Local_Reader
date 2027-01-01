@@ -44,9 +44,13 @@ class SessionStore:
     def finish(self, session_id: UUID) -> None:
         self._db.execute(f"UPDATE sessions SET finished_at = {NOW} WHERE id = ?", [session_id])
 
-    def last_finished_at(self, book_id: UUID) -> datetime | None:
+    def last_note_at(self, book_id: UUID, before: int | None = None) -> datetime | None:
+        """When the note before this session was made. A session can also end without one."""
         row = self._db.execute(
-            "SELECT max(finished_at) AS finished_at FROM sessions WHERE book_id = ?", [book_id]
+            """SELECT max(s.finished_at) AS finished_at
+               FROM sessions s JOIN notes n ON n.session_id = s.id
+               WHERE s.book_id = :book AND (:before IS NULL OR s.number < :before)""",
+            {"book": book_id, "before": before},
         ).fetchone()
         return row["finished_at"] if row else None
 
@@ -125,8 +129,13 @@ class SessionStore:
             raise NotFound("This note no longer exists.")
         return NoteRecord(**row)
 
-    def session_of_note(self, note_id: UUID) -> UUID:
-        return UUID(str(self._note_column(note_id, "session_id")))
+    def session_of_note(self, note_id: UUID) -> SessionRecord:
+        session_id = self._note_column(note_id, "session_id")
+        row = self._db.execute(
+            f"SELECT {_SESSION} FROM sessions WHERE id = ?", [session_id]
+        ).fetchone()
+        assert row is not None
+        return SessionRecord(**row)
 
     def note_by_rules(self, note_id: UUID) -> str:
         return str(self._note_column(note_id, "markdown"))
