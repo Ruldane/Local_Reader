@@ -172,7 +172,7 @@ Browser  ->  reader (Python, port 4400)  ->  reader.db (SQLite) and the book fil
 2. The browser shows a chapter. Every place in a book is an **anchor**: block number and character offset. Page numbers are never saved, because they change with the text size.
 3. Turning a page moves the eyes bookmark. Listening moves the voice bookmark. Both are saved at once, and wait in the browser when the server is away.
 4. A page that stayed on screen long enough counts as read. That is what the red and blue thread shows.
-5. Finishing a session writes a Markdown note from what was really read.
+5. Finishing a session writes a Markdown note from what was really read, and from the passages marked since the last note. Resetting it starts the next note from there, without erasing anything.
 6. A summary or a chapter asked of another writer becomes a **request** in the database. An online model or an agent answers it, `domain/summary.py` checks the answer, and only then is it saved.
 
 | Folder | Holds |

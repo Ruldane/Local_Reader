@@ -67,6 +67,8 @@ export function Panels(props: Props) {
           book={book.id}
           requests={props.requests}
           beforeFinish={coverage.flush}
+          highlights={props.highlights}
+          onGoTo={onGoTo}
           onClose={onClose}
         />
       );

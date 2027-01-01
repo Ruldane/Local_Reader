@@ -8,14 +8,17 @@ from reader.domain.books import BlockKind
 from reader.domain.errors import InvalidRequest
 from reader.domain.library import BlockRecord, ChapterRecord
 from reader.domain.material import Material, Source, Stretch
+from reader.use_cases.kept_passages import kept_in_note
 from reader.use_cases.ports import Library
 
 
 def session_material(library: Library, note_id: UUID) -> Material:
     note = library.sessions.note(note_id)
-    session_id = library.sessions.session_of_note(note_id)
+    session = library.sessions.session_of_note(note_id)
     book = library.books.get(note.book_id)
-    spans = merge_spans(passage.span for passage in library.sessions.passages(session_id))
+    passages = library.sessions.passages(session.id)
+    # With nothing read, the note is about the passages the reader chose.
+    spans = merge_spans(kept.span for kept in passages or kept_in_note(library, session))
     stretches: list[Stretch] = []
     sources = 0
     last_word: int | None = None

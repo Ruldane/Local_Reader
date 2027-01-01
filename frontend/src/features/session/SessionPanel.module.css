@@ -12,6 +12,22 @@
   color: var(--quiet);
 }
 
+.reset {
+  margin-left: -1rem;
+}
+
+.ask {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.ask > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .notes {
   display: grid;
   gap: 0.5rem;

@@ -1,0 +1,48 @@
+.kept {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.kept h3 {
+  font: 600 1.25rem/1 var(--display);
+}
+
+.kept ul {
+  display: grid;
+  gap: 1rem;
+}
+
+.kept li {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding-left: 0.9rem;
+  border-left: 4px solid var(--saffron);
+}
+
+.kept li > button:first-child {
+  padding: 0;
+  border: 0;
+  background: none;
+  font:
+    1rem/1.5 "Literata Variable",
+    serif;
+  text-align: left;
+}
+
+.kept li > button:first-child:hover {
+  text-decoration: underline;
+}
+
+.kept span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  white-space: pre-line;
+}
+
+.kept li > button:last-child {
+  margin-left: -1rem;
+}

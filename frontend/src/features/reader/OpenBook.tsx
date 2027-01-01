@@ -92,7 +92,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
 
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [focus, setFocus] = useState<{ id: string; writing: boolean } | null>(null);
-  const [undoable, setUndoable] = useState<string | null>(null);
+  const [undoable, setUndoable] = useState<{ id: string; isSent: boolean } | null>(null);
 
   const { narrator, sentence, isActive } = narration;
   const { shown } = place;
@@ -106,15 +106,15 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
   });
   const { moveByHand } = follow;
   const toggle = (name: PanelName) => setPanel((open) => (open === name ? null : name));
-  const highlight = async (color: HighlightColor, writing: boolean) => {
+  const highlight = async (color: HighlightColor, then: "offer undo" | "write" | "send") => {
     if (!selected) return;
     const { span } = selected;
     clear();
     const saved = await highlights.add.mutateAsync({ span, color });
-    if (writing) {
-      setFocus({ id: saved.id, writing });
+    if (then === "write") {
+      setFocus({ id: saved.id, writing: true });
       setPanel("marks");
-    } else setUndoable(saved.id);
+    } else setUndoable({ id: saved.id, isSent: then === "send" });
   };
   const goToWord = async (word: number) => {
     const chapter = chapters.findLast((c) => c.first_word <= word) ?? chapters[0]!;
@@ -263,8 +263,9 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
         <SelectionToolbar
           selected={selected}
           canListen={canSpeak()}
-          onHighlight={(color) => void highlight(color, false)}
-          onNote={() => void highlight("saffron", true)}
+          onHighlight={(color) => void highlight(color, "offer undo")}
+          onNote={() => void highlight("saffron", "write")}
+          onSend={() => void highlight("saffron", "send")}
           onListen={() =>
             narrator.preview(selected.text, text === "translated" ? ready! : book.language)
           }
@@ -301,8 +302,10 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
         )}
         {undoable && (
           <UndoHighlight
-            key={undoable}
-            onUndo={() => highlights.remove.mutate(undoable)}
+            key={undoable.id}
+            said={undoable.isSent ? "Sent to your notes" : "Highlighted"}
+            onSee={undoable.isSent ? () => setPanel("session") : undefined}
+            onUndo={() => highlights.remove.mutate(undoable.id)}
             onDone={() => setUndoable(null)}
           />
         )}

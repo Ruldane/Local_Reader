@@ -1,13 +1,16 @@
 /** The reading session: what was covered, and the English note it ends with. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finishSession, listNotes, readSession } from "../../api/reading";
-import type { Note, WritingRequest } from "../../api/types";
+import type { Anchor, Note, WritingRequest } from "../../api/types";
 import { Button, Problem } from "../../design/controls";
 import { SidePanel } from "../../design/SidePanel";
 import { type OpenFolder, openNotesFolder } from "../../platform/notesFolder";
 import { askSummary } from "../../api/writing";
+import type { Highlights } from "../marks/useHighlights";
 import { useWriter } from "../writing/useOptions";
+import { KeptPassages } from "./KeptPassages";
 import { NoteView } from "./NoteView";
+import { ResetSession } from "./ResetSession";
 import styles from "./SessionPanel.module.css";
 
 interface Props {
@@ -15,10 +18,13 @@ interface Props {
   requests: WritingRequest[];
   /** Count the page on screen before the note is written. */
   beforeFinish(): Promise<void>;
+  highlights: Highlights;
+  onGoTo(place: Anchor): void;
   onClose(): void;
 }
 
-export function SessionPanel({ book, requests, beforeFinish, onClose }: Props) {
+export function SessionPanel(props: Props) {
+  const { book, requests, beforeFinish, highlights, onGoTo, onClose } = props;
   const queries = useQueryClient();
   const session = useQuery({ queryKey: ["session", book], queryFn: () => readSession(book) });
   const notes = useQuery({ queryKey: ["notes", book], queryFn: () => listNotes(book) });
@@ -45,6 +51,7 @@ export function SessionPanel({ book, requests, beforeFinish, onClose }: Props) {
 
   const writer = useWriter("summarize_with");
   const minutes = session.data?.minutes ?? 0;
+  const kept = highlights.list.filter((mark) => session.data?.kept.includes(mark.id));
   return (
     <SidePanel title="Session" onClose={onClose}>
       <div className={styles.now}>
@@ -76,7 +83,13 @@ export function SessionPanel({ book, requests, beforeFinish, onClose }: Props) {
         </Button>
         <p role="status">{finishing.data}</p>
         {finishing.isError && <Problem error={finishing.error} />}
+        {!!session.data?.passages && (
+          <ResetSession book={book} minutes={minutes} beforeReset={beforeFinish} />
+        )}
       </div>
+      {kept.length > 0 && (
+        <KeptPassages kept={kept} onGoTo={onGoTo} onRemove={(id) => highlights.remove.mutate(id)} />
+      )}
       {notes.data && notes.data.length > 0 && (
         <section className={styles.notes}>
           <h3>Notes</h3>

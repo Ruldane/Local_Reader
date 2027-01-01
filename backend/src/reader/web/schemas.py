@@ -198,6 +198,7 @@ class SessionOut(Schema):
     number: int | None
     minutes: int
     passages: int
+    kept: list[UUID]  # the highlights that go in the next note
 
 
 class FinishSession(Schema):

@@ -11,7 +11,11 @@ export function useHighlights(book: string) {
   const queries = useQueryClient();
   const key = ["highlights", book];
   const query = useQuery({ queryKey: key, queryFn: () => listHighlights(book) });
-  const refresh = () => queries.invalidateQueries({ queryKey: key });
+  const refresh = () =>
+    Promise.all([
+      queries.invalidateQueries({ queryKey: key }),
+      queries.invalidateQueries({ queryKey: ["session", book] }), // they go in the next note
+    ]);
 
   const add = useMutation({
     mutationFn: ({ span, color }: { span: Span; color: HighlightColor }) =>
