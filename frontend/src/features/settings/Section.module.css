@@ -1,0 +1,20 @@
+.section {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.section h3 {
+  font: 600 1.35rem/1 var(--display);
+}
+
+.about {
+  color: var(--quiet);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

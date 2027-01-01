@@ -1,49 +1,32 @@
-/** The voices installed on this PC, through the browser. Online voices are never used. */
+/** The voices of this PC, through the browser. Online voices are never used. */
 import type { SpeechEngine } from "../core/narrator";
+import type { Voice } from "../core/voices";
 
-export const canSpeak = () => "speechSynthesis" in window;
+const isSupported = () => "speechSynthesis" in window;
 
-export interface Voice {
-  id: string;
-  name: string;
-  language: string;
-}
-
-export function installedVoices(): Voice[] {
-  if (!canSpeak()) return [];
+export function deviceVoices(): Voice[] {
   return localVoices().map((voice) => ({
     id: voice.voiceURI,
     name: voice.name.replace(/^Microsoft /, "").replace(/ - .*$/, ""),
     language: voice.lang,
+    isNatural: false,
+    isDefault: voice.default,
   }));
 }
 
 /** Browsers load voices late, so callers are told when the list changes. */
-export function onVoicesChanged(listener: () => void): () => void {
-  if (!canSpeak()) return () => {};
+export function onDeviceVoicesChanged(listener: () => void): () => void {
+  if (!isSupported()) return () => {};
   speechSynthesis.addEventListener("voiceschanged", listener);
   return () => speechSynthesis.removeEventListener("voiceschanged", listener);
 }
 
-/** The chosen voice, or the first one that speaks the language of the book. */
-export function pickVoice(chosen: string, language: string): SpeechSynthesisVoice | null {
-  const voices = localVoices();
-  const speaks = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase().startsWith(language);
-  return (
-    voices.find((voice) => voice.voiceURI === chosen && (speaks(voice) || language === "und")) ??
-    voices.find(speaks) ??
-    voices.find((voice) => voice.voiceURI === chosen) ??
-    voices.find((voice) => voice.default) ??
-    voices[0] ??
-    null
-  );
-}
-
-export function deviceSpeech(language: string): SpeechEngine {
+/** `settings.voice` must be the id of a voice of this list. */
+export function deviceSpeech(): SpeechEngine {
   let current: SpeechSynthesisUtterance | null = null;
   return {
     speak(text, settings, events) {
-      const voice = pickVoice(settings.voice, language);
+      const voice = localVoices().find((known) => known.voiceURI === settings.voice);
       if (!voice) {
         events.onError();
         return;
@@ -75,5 +58,6 @@ export function deviceSpeech(language: string): SpeechEngine {
 }
 
 function localVoices(): SpeechSynthesisVoice[] {
+  if (!isSupported()) return [];
   return speechSynthesis.getVoices().filter((voice) => voice.localService);
 }

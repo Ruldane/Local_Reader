@@ -3,32 +3,40 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { PreferenceChange, PreferenceValues } from "../../api/types";
 import { START } from "../../core/places";
 import { Button } from "../../design/controls";
-import { canSpeak, installedVoices, onVoicesChanged, pickVoice } from "../../platform/speech";
+import { pickVoice, speaks, type Voice } from "../../core/voices";
+import { allVoices, onVoicesChanged } from "../../platform/voices";
+import { languageName, type Translator } from "../engine/useEngine";
 import styles from "./Player.module.css";
 import type { Narration } from "./useNarration";
 
 interface Props {
   narration: Narration;
+  /** The language of the book. */
   language: string;
+  translator: Translator | null;
   values: PreferenceValues;
   isAway: boolean;
   onPlay(): void;
   onPlayHere(): void;
   onReturn(): void;
   onChange(change: PreferenceChange): void;
+  /** Listen to the book or to its translation. This choice belongs to the book. */
+  onListenTo(listen: "original" | "translated"): void;
 }
 
 export function Player(props: Props) {
-  const { narration, language, values, isAway, onPlay, onPlayHere, onReturn, onChange } = props;
+  const { narration, language, translator, values, isAway, onPlay, onPlayHere, onReturn } = props;
+  const { onChange, onListenTo } = props;
   const { narrator, isActive, status, previewing } = narration;
-  const voices = useVoices();
+  const voices = useSyncExternalStore(onVoicesChanged, allVoices);
+  const isTranslated = !!translator?.isReady && values.listen === "translated";
+  const spokenLanguage = isTranslated ? translator.target : language;
   const [showsSettings, setShowsSettings] = useState(false); // only matters on narrow screens
 
-  if (!canSpeak() || voices.length === 0) {
+  if (voices.length === 0) {
     return (
       <p className={styles.notice}>
-        No voice is installed on this PC. Add one in Windows, under Settings, Time and language,
-        Speech.
+        No voice is installed on this PC. Install a natural one from the library, under Settings.
       </p>
     );
   }
@@ -100,9 +108,21 @@ export function Player(props: Props) {
           />
           Turn pages with the voice
         </label>
+        {translator?.isReady && (
+          <label className={styles.select}>
+            <span>Listen in</span>
+            <select
+              value={isTranslated ? "translated" : "original"}
+              onChange={(event) => onListenTo(event.target.value as "original" | "translated")}
+            >
+              <option value="original">{languageName(language)}</option>
+              <option value="translated">{languageName(translator.target)}</option>
+            </select>
+          </label>
+        )}
         <VoiceSelect
           voices={voices}
-          language={language}
+          language={spokenLanguage}
           chosen={values.voice}
           onChange={(voice) => onChange({ voice })}
         />
@@ -126,7 +146,9 @@ export function Player(props: Props) {
       </span>
       {status === "failed" && (
         <p role="alert">
-          No sound came out. Try another voice, or open Local Reader in Chrome or Edge.
+          {isTranslated
+            ? "No sound came out. Listen to the original, or check the translation in Settings."
+            : "No sound came out. Try another voice, or open Local Reader in Chrome or Edge."}
         </p>
       )}
     </div>
@@ -143,27 +165,16 @@ const STATUS = {
   failed: "The voice stopped",
 };
 
-type VoiceList = ReturnType<typeof installedVoices>;
-let knownVoices: VoiceList = [];
-
-function useVoices(): VoiceList {
-  return useSyncExternalStore(onVoicesChanged, () => {
-    const next = installedVoices();
-    if (next.length !== knownVoices.length) knownVoices = next;
-    return knownVoices;
-  });
-}
-
 interface VoiceSelectProps {
-  voices: VoiceList;
+  voices: Voice[];
   language: string;
   chosen: string;
   onChange(voice: string): void;
 }
 
 function VoiceSelect({ voices, language, chosen, onChange }: VoiceSelectProps) {
-  const active = pickVoice(chosen, language)?.voiceURI ?? "";
-  const fitting = voices.filter((voice) => voice.language.toLowerCase().startsWith(language));
+  const active = pickVoice(voices, chosen, language)?.id ?? "";
+  const fitting = voices.filter((voice) => speaks(voice, language));
   const offered = fitting.length ? fitting : voices;
   return (
     <label className={styles.select}>
@@ -204,9 +215,6 @@ function SleepTimer({ onSleep, isPlaying }: { onSleep(): void; isPlaying: boolea
     </label>
   );
 }
-
-const languageName = (code: string) =>
-  new Intl.DisplayNames("en", { type: "language" }).of(code) ?? code;
 
 const SHAPES = {
   play: "M7 4v16l13-8z",

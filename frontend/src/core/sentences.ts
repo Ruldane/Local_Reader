@@ -8,6 +8,8 @@ export interface Sentence {
   start: number;
   end: number;
   text: string;
+  /** What the voice says instead, when the reader listens to the translation. */
+  spoken?: string;
 }
 
 const SPOKEN = new Set(["heading", "paragraph", "quote", "item"]);
@@ -22,6 +24,14 @@ export function sentencesOf(block: Block, language: string): Sentence[] {
       const start = toCodePoints(block.text, part.index);
       return { block: block.number, start, end: start + toCodePoints(text, text.length), text };
     });
+}
+
+/** Sentences of any text, such as a selection that covers several blocks. */
+export function splitSentences(text: string, language: string): string[] {
+  return text.split("\n").flatMap((line) => {
+    const segmenter = new Intl.Segmenter(safeLocale(language), { granularity: "sentence" });
+    return [...segmenter.segment(line)].map((part) => part.segment.trim()).filter(Boolean);
+  });
 }
 
 /** What remains to say when speech starts in the middle of a sentence. */

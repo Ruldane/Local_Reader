@@ -1,0 +1,35 @@
+.task {
+  display: grid;
+  gap: 0.6rem;
+  padding-block: 0.25rem 0.75rem;
+}
+
+.task h4 {
+  margin: 0;
+  font-weight: 560;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.way {
+  padding-inline: 0.5rem;
+  border-color: var(--line);
+}
+
+.way[aria-pressed="true"],
+.way[aria-pressed="true"]:hover {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.explain {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}

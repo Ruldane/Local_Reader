@@ -5,8 +5,9 @@ and only hold what a use case really calls. Simple reads and writes skip this fi
 the web routes call the stores directly.
 """
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from reader.domain.anchors import Anchor, Span
@@ -21,6 +22,7 @@ from reader.domain.library import (
     SessionRecord,
 )
 from reader.domain.progress import CursorKind, Progress
+from reader.domain.requests import RequestState, WritingRequest
 
 
 class Books(Protocol):
@@ -54,6 +56,35 @@ class Sessions(Protocol):
     def add_note(
         self, book_id: UUID, session_id: UUID, title: str, file_name: str, markdown: str
     ) -> NoteRecord: ...
+    def note(self, note_id: UUID) -> NoteRecord: ...
+    def session_of_note(self, note_id: UUID) -> UUID: ...
+    def earlier_reminders(self, note_id: UUID) -> list[str]: ...
+    def note_by_rules(self, note_id: UUID) -> str: ...
+    def save_summary(
+        self, note_id: UUID, markdown: str, summary: Mapping[str, Any], writer: str
+    ) -> None: ...
+
+
+class Translations(Protocol):
+    def save(self, book_id: UUID, target: str, texts: Mapping[str, str], made_by: str) -> None: ...
+    def made_by(
+        self, book_id: UUID, target: str, digests: Sequence[str], writer: str
+    ) -> set[str]: ...
+
+
+class Requests(Protocol):
+    """What was asked of writers other than this PC."""
+
+    def add(self, request: WritingRequest) -> WritingRequest: ...
+    def get(self, request_id: UUID) -> WritingRequest: ...
+    def take(self, request_id: UUID) -> WritingRequest | None: ...
+    def close(
+        self,
+        request_id: UUID,
+        state: RequestState,
+        problem: str | None = None,
+        cost: float | None = None,
+    ) -> None: ...
 
 
 class Library(Protocol):
@@ -67,3 +98,7 @@ class Library(Protocol):
     def highlights(self) -> Highlights: ...
     @property
     def sessions(self) -> Sessions: ...
+    @property
+    def translations(self) -> Translations: ...
+    @property
+    def requests(self) -> Requests: ...

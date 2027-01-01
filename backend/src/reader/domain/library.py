@@ -83,8 +83,9 @@ class NoteRecord:
     book_id: UUID
     title: str
     file_name: str
-    markdown: str
+    markdown: str  # the written summary when there is one, else the note made by rules
     created_at: datetime
+    written_by: str | None = None  # a writer's name
 
 
 @dataclass(frozen=True)

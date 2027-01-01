@@ -3,13 +3,23 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { listShelves } from "../../api/library";
 import type { Target } from "../../api/reading";
-import type { Book, PreferenceChange, Preferences, PreferenceValues } from "../../api/types";
+import type {
+  BookDetails,
+  PreferenceChange,
+  Preferences,
+  PreferenceValues,
+  WritingRequest,
+} from "../../api/types";
 import { Button, inputClass, Problem } from "../../design/controls";
 import { SidePanel } from "../../design/SidePanel";
+import { languageName, useTranslator } from "../engine/useEngine";
+import { ChapterTranslation } from "../writing/ChapterTranslation";
 import styles from "./LookPanel.module.css";
 
 interface Props {
-  book: Book;
+  details: BookDetails;
+  chapter: number;
+  requests: WritingRequest[];
   preferences: Preferences;
   error: unknown;
   onChange(target: Target, change: PreferenceChange): void;
@@ -38,7 +48,9 @@ const SLIDERS: { name: Name; label: string; low: number; high: number; step: num
   { name: "measure", label: "Line length", low: 40, high: 90, step: 1 },
 ];
 
-export function LookPanel({ book, preferences, error, onChange, onClose }: Props) {
+export function LookPanel(props: Props) {
+  const { details, preferences, error, onChange, onClose } = props;
+  const { book } = details;
   const { values, origins } = preferences;
   const shelves = useQuery({ queryKey: ["shelves"], queryFn: listShelves });
   const shelf = shelves.data?.find((candidate) => candidate.book_ids.includes(book.id));
@@ -48,6 +60,7 @@ export function LookPanel({ book, preferences, error, onChange, onClose }: Props
       ? { scope }
       : { scope, id: scope === "shelf" && shelf ? shelf.id : book.id };
   const set = (change: PreferenceChange) => onChange(target, change);
+  const translator = useTranslator(book.language);
   const layouts = book.format === "pdf" ? { ...LAYOUTS, original: "Original pages" } : LAYOUTS;
 
   /** Where a value comes from, and the way back to the inherited one. */
@@ -98,6 +111,42 @@ export function LookPanel({ book, preferences, error, onChange, onClose }: Props
             ))}
           </div>
         </Group>
+
+        {translator && values.layout !== "original" && (
+          <Group label="Language" origin={origin("text")}>
+            {translator.isReady ? (
+              <div className={styles.choices}>
+                {Object.entries({
+                  original: languageName(book.language),
+                  both: "Both",
+                  translated: languageName(translator.target),
+                }).map(([text, label]) => (
+                  <Button
+                    key={text}
+                    aria-pressed={values.text === text}
+                    className={styles.choice}
+                    onClick={() => set({ text })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <p>
+                To read this book in {languageName(translator.target)}, install the translation from
+                the library, under Settings.
+              </p>
+            )}
+            {translator.isReady && (
+              <ChapterTranslation
+                details={details}
+                chapter={props.chapter}
+                target={translator.target}
+                requests={props.requests}
+              />
+            )}
+          </Group>
+        )}
 
         <Group label="Color" origin={origin("theme")}>
           <div className={styles.themes}>

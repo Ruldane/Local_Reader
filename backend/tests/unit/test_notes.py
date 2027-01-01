@@ -66,7 +66,7 @@ def test_a_note_says_what_was_read_and_neutralizes_markup():
 def test_a_foreign_book_gets_no_untranslated_sentences():
     note = write_note(content(language="fr"))
     assert "The clerk remembers." not in note
-    assert "no translation engine is installed" in note
+    assert "its translation is not installed" in note
 
 
 def test_file_names_are_safe_on_windows_and_in_obsidian():

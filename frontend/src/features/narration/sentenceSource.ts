@@ -6,7 +6,12 @@ import { chapterAt, compare } from "../../core/places";
 import { type Sentence, sentencesOf } from "../../core/sentences";
 import { loadChapter } from "../reader/useChapter";
 
-export function sentenceSource(queries: QueryClient, details: BookDetails): SentenceSource {
+/** `say` gives the words of the voice when they are not those of the book. */
+export function sentenceSource(
+  queries: QueryClient,
+  details: BookDetails,
+  say: (sentence: Sentence) => Promise<string> | null,
+): SentenceSource {
   const { book, chapters } = details;
   const sentencesIn = async (chapter: number) =>
     (await loadChapter(queries, book.id, chapter)).flatMap((b) => sentencesOf(b, book.language));
@@ -16,7 +21,9 @@ export function sentenceSource(queries: QueryClient, details: BookDetails): Sent
       const isNotOver = (s: Sentence) => compare({ block: s.block, offset: s.end }, place) > 0;
       for (let n = chapterAt(chapters, place.block).number; n < chapters.length; n++) {
         const found = (await sentencesIn(n)).find(isNotOver);
-        if (found) return found;
+        if (!found) continue;
+        const spoken = await say(found);
+        return spoken ? { ...found, spoken } : found;
       }
       return null;
     },

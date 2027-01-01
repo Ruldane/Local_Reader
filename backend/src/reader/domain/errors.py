@@ -15,3 +15,11 @@ class InvalidRequest(ReaderError):
 
 class UnsupportedBook(ReaderError):
     """The file cannot be read: unknown format, damaged, or protected."""
+
+
+class EngineUnavailable(ReaderError):
+    """A voice or a translation was asked for, and cannot be made now."""
+
+
+class WritingFailed(ReaderError):
+    """A writer could not do what it was asked. What was there before stays."""

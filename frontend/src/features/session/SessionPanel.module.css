@@ -38,15 +38,3 @@
   gap: 0.5rem;
   margin-block: 0.75rem;
 }
-
-.note pre {
-  max-height: 24rem;
-  margin: 0;
-  overflow: auto;
-  padding: 0.9rem;
-  background: var(--paper-edge);
-  font:
-    0.8125rem/1.5 "Courier Prime",
-    monospace;
-  white-space: pre-wrap;
-}

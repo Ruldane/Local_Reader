@@ -12,12 +12,33 @@ services:
         condition: service_healthy
     environment:
       READER_DATABASE_URL: postgresql://reader:${READER_DB_PASSWORD:-local-reader}@db:5432/reader
+      READER_ENGINE_URL: http://engine:8000
+      # Optional, from the .env file. A key alone sends nothing: see Settings in the app.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     # Published on this PC only. Nobody else on the network can open the library.
     ports: ["127.0.0.1:${READER_PORT:-4400}:8000"]
     volumes: ["library:/data/library"]
     mem_limit: 768m
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  # Natural voices and translation. Optional: the reader works the same when it is stopped.
+  engine:
+    image: local-reader-engine:latest
+    build:
+      context: engine
+      target: engine
+    restart: unless-stopped
+    # No published port: only the reader can ask it anything.
+    volumes: ["packs:/data/packs"]
+    cpus: 4
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/packs')"]
       interval: 5s
       timeout: 4s
       retries: 20
@@ -41,6 +62,7 @@ services:
 volumes:
   library:
   database:
+  packs:
 
 networks:
   default:

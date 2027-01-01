@@ -39,3 +39,10 @@
   font-size: clamp(1.5rem, calc(var(--size) * 2), 3.2rem);
   line-height: 1.25;
 }
+
+.translation {
+  display: block;
+  margin-top: 0.4em;
+  color: var(--quiet);
+  font-size: 0.72em;
+}

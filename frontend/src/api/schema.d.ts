@@ -383,6 +383,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Backup */
+        get: operations["download_backup_api_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Backup */
+        post: operations["restore_backup_api_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Engine */
+        get: operations["engine_api_engine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine/packs/{pack_id}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Pack
+         * @description Download a pack. This is the only route that makes anything leave for the internet.
+         */
+        post: operations["install_pack_api_engine_packs__pack_id__install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine/packs/{pack_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Pack */
+        delete: operations["remove_pack_api_engine_packs__pack_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engine/voices/{pack_id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Speak */
+        post: operations["speak_api_engine_voices__pack_id__speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{book_id}/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Translate */
+        post: operations["translate_api_books__book_id__translations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_options_get"];
+        /**
+         * Choose
+         * @description Choosing sends nothing. Each summary and each chapter is asked for on its own.
+         */
+        put: operations["choose_api_options_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{note_id}/material": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Material
+         * @description Show what would be sent, before anything is.
+         */
+        get: operations["material_api_notes__note_id__material_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{note_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Summarize
+         * @description The reader's approval for this note, with the writer chosen in Settings.
+         */
+        post: operations["summarize_api_notes__note_id__summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{book_id}/chapters/{chapter}/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Chapter
+         * @description The reader's approval for this chapter, with the writer chosen in Settings.
+         */
+        post: operations["translate_chapter_api_books__book_id__chapters__chapter__translation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{book_id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests */
+        get: operations["requests_api_books__book_id__requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel
+         * @description What is already saved stays. What was already sent may be billed.
+         */
+        delete: operations["cancel_api_requests__request_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/helper/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next Task
+         * @description Called every second or so by `npm run agents`, which starts the agent asked for.
+         */
+        post: operations["next_task_api_helper_next_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/helper/hello": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Still Here
+         * @description The helper is busy with an agent, and would like the app to know.
+         */
+        post: operations["still_here_api_helper_hello_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/helper/requests/{request_id}/ended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Task Ended
+         * @description Changes nothing when the agent handed over its work.
+         */
+        post: operations["task_ended_api_helper_requests__request_id__ended_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -419,6 +719,14 @@ export interface components {
         };
         /** Body_add_book_api_books_post */
         Body_add_book_api_books_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_restore_backup_api_backup_restore_post */
+        Body_restore_backup_api_backup_restore_post: {
             /**
              * File
              * Format: binary
@@ -545,11 +853,28 @@ export interface components {
             /** Word Count */
             word_count: number;
         };
+        /** ChapterTranslationIn */
+        ChapterTranslationIn: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "en" | "fr";
+            /** Sentences */
+            sentences: string[];
+        };
         /**
          * CursorKind
          * @enum {string}
          */
         CursorKind: "visual" | "audio";
+        /** EngineOut */
+        EngineOut: {
+            /** Is Running */
+            is_running: boolean;
+            /** Packs */
+            packs: components["schemas"]["PackOut"][];
+        };
         /** FinishSession */
         FinishSession: {
             /**
@@ -570,6 +895,31 @@ export interface components {
             status: string;
             /** Books */
             books: number;
+        };
+        /** HelperIn */
+        HelperIn: {
+            /** Agents */
+            agents: string[];
+            /**
+             * Has Just Started
+             * @default false
+             */
+            has_just_started: boolean;
+        };
+        /** HelperReport */
+        HelperReport: {
+            /** Problem */
+            problem: string;
+        };
+        /** HelperTask */
+        HelperTask: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Agent */
+            agent: string;
         };
         /** HighlightChange */
         HighlightChange: {
@@ -626,6 +976,20 @@ export interface components {
          * @enum {string}
          */
         MarkStyle: "em" | "strong";
+        /**
+         * MaterialOut
+         * @description Exactly what a writer would receive for this note.
+         */
+        MaterialOut: {
+            /** Text */
+            text: string;
+            /** Guide */
+            guide: string;
+            /** Words */
+            words: number;
+            /** Estimate */
+            estimate: number;
+        };
         /** NoteOut */
         NoteOut: {
             /**
@@ -644,6 +1008,61 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Written By
+             * @description Empty for a note made by rules on this PC
+             */
+            written_by: string | null;
+        };
+        /** OptionsIn */
+        OptionsIn: {
+            /** Translate With */
+            translate_with: string;
+            /** Summarize With */
+            summarize_with: string;
+        };
+        /** OptionsOut */
+        OptionsOut: {
+            /** Translate With */
+            translate_with: string;
+            /** Summarize With */
+            summarize_with: string;
+            /** Writers */
+            writers: components["schemas"]["WriterOut"][];
+            /** Helper Is Running */
+            helper_is_running: boolean;
+        };
+        /**
+         * PackOut
+         * @description A voice or a translation that can be installed.
+         */
+        PackOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "voice" | "translation";
+            /** Name */
+            name: string;
+            /** Language */
+            language: string;
+            /** Target */
+            target: string | null;
+            /** Credit */
+            credit: string;
+            /** Size */
+            size: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "absent" | "downloading" | "preparing" | "ready" | "failed";
+            /** Downloaded */
+            downloaded: number;
+            /** Problem */
+            problem: string | null;
         };
         /** PassageIn */
         PassageIn: {
@@ -677,6 +1096,10 @@ export interface components {
             rate?: number | null;
             /** Follow */
             follow?: boolean | null;
+            /** Text */
+            text?: string | null;
+            /** Listen */
+            listen?: string | null;
         };
         /** PreferencesOut */
         PreferencesOut: {
@@ -708,6 +1131,32 @@ export interface components {
             /** Counted */
             counted: boolean;
         };
+        /** RequestOut */
+        RequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note Id */
+            note_id: string | null;
+            /** Chapter */
+            chapter: number | null;
+            /** Target */
+            target: string | null;
+            /** Writer */
+            writer: string;
+            state: components["schemas"]["RequestState"];
+            /** Problem */
+            problem: string | null;
+            /** Cost */
+            cost: number | null;
+        };
+        /**
+         * RequestState
+         * @enum {string}
+         */
+        RequestState: "waiting" | "working" | "done" | "failed";
         /** ResolvedValues */
         ResolvedValues: {
             /** Layout */
@@ -730,6 +1179,17 @@ export interface components {
             rate: number;
             /** Follow */
             follow: boolean;
+            /** Text */
+            text: string;
+            /** Listen */
+            listen: string;
+        };
+        /** RestoreOut */
+        RestoreOut: {
+            /** Added */
+            added: number;
+            /** Already There */
+            already_there: number;
         };
         /**
          * Scope
@@ -752,6 +1212,11 @@ export interface components {
             /** Excerpt */
             excerpt: string;
         };
+        /**
+         * Service
+         * @enum {string}
+         */
+        Service: "this_pc" | "anthropic" | "openai" | "agent";
         /**
          * SessionOut
          * @description The session being read now. `number` is null when nothing was read yet.
@@ -786,6 +1251,29 @@ export interface components {
             start: components["schemas"]["AnchorJson"];
             end: components["schemas"]["AnchorJson"];
         };
+        /** SpeechIn */
+        SpeechIn: {
+            /** Text */
+            text: string;
+        };
+        /** TranslationIn */
+        TranslationIn: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "en" | "fr";
+            /** Sentences */
+            sentences: string[];
+        };
+        /**
+         * TranslationOut
+         * @description None where nobody translated yet, which only happens without the engine.
+         */
+        TranslationOut: {
+            /** Sentences */
+            sentences: (string | null)[];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -806,6 +1294,29 @@ export interface components {
             first_word: number;
             /** Last Word */
             last_word: number;
+        };
+        /** WriterOut */
+        WriterOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            service: components["schemas"]["Service"];
+            /**
+             * Is Ready
+             * @description Its key is there, or its agent was found on this PC
+             */
+            is_ready: boolean;
+            /**
+             * Summary Price
+             * @description Dollars for about 20 pages read, estimated
+             */
+            summary_price: number;
+            /**
+             * Translation Price
+             * @description Dollars for a million characters, estimated
+             */
+            translation_price: number;
         };
     };
     responses: never;
@@ -1751,6 +2262,517 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SearchHitOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_backup_api_backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    restore_backup_api_backup_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_restore_backup_api_backup_restore_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    engine_api_engine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineOut"];
+                };
+            };
+        };
+    };
+    install_pack_api_engine_packs__pack_id__install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_pack_api_engine_packs__pack_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    speak_api_engine_voices__pack_id__speech_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translate_api_books__book_id__translations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionsOut"];
+                };
+            };
+        };
+    };
+    choose_api_options_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    material_api_notes__note_id__material_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summarize_api_notes__note_id__summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translate_chapter_api_books__book_id__chapters__chapter__translation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                chapter: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChapterTranslationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requests_api_books__book_id__requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_requests__request_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    next_task_api_helper_next_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelperIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelperTask"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    still_here_api_helper_hello_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelperIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    task_ended_api_helper_requests__request_id__ended_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelperReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -32,6 +32,7 @@ class NoteContent:
     sections: Sequence[CoveredSection]
     highlights: Sequence[KeptPassage]
     resume_at: str
+    is_translated: bool = False  # the key sentences are in English, whatever the book is in
 
 
 def describe_pages(pages: Iterable[int]) -> str:
@@ -57,11 +58,11 @@ def note_file_name(content: NoteContent) -> str:
 
 
 def write_note(content: NoteContent) -> str:
-    parts = [_front_matter(content), f"# {_plain(note_title(content))}", _covered(content)]
+    parts = [_front_matter(content), f"# {plain(note_title(content))}", _covered(content)]
     parts.append(_key_sentences(content))
     if content.highlights:
         parts.append(_highlights(content))
-    parts.append(f"## Where to resume\n\n{_plain(content.resume_at)}")
+    parts.append(f"## Where to resume\n\n{plain(content.resume_at)}")
     return "\n\n".join(parts) + "\n"
 
 
@@ -82,38 +83,43 @@ def _front_matter(content: NoteContent) -> str:
 
 
 def _covered(content: NoteContent) -> str:
-    lines = [f"* **{_plain(s.chapter)}**, {s.where}" for s in content.sections]
+    lines = [f"* **{plain(s.chapter)}**, {s.where}" for s in content.sections]
     return "## What was read\n\n" + "\n".join(lines)
 
 
 def _key_sentences(content: NoteContent) -> str:
     title = "## Key sentences"
-    if content.language != "en":
+    if content.language != "en" and not content.is_translated:
         return (
             f"{title}\n\nNot included. Notes are written in English, this book is not, "
-            "and no translation engine is installed."
+            "and its translation is not installed."
         )
     blocks = [
-        f"### {_plain(s.chapter)}\n\n" + "\n".join(f"* {_plain(k)}" for k in s.key_sentences)
+        f"### {plain(s.chapter)}\n\n" + "\n".join(f"* {plain(k)}" for k in s.key_sentences)
         for s in content.sections
         if s.key_sentences
     ]
     if not blocks:
         return f"{title}\n\nThe passages read were too short to extract any."
     intro = "Taken word for word from the book, chosen by word frequency. No AI was used."
+    if content.is_translated:
+        intro = (
+            "Chosen by word frequency, then translated on this PC by a small translation model. "
+            "It can be wrong: check the book before quoting."
+        )
     return "\n\n".join([title, intro, *blocks])
 
 
 def _highlights(content: NoteContent) -> str:
     lines = []
     for kept in content.highlights:
-        quote = "\n".join(f"> {_plain(line)}" for line in kept.quote.splitlines() if line.strip())
-        lines.append(f"{quote}\n>\n> {_plain(kept.chapter)}")
+        quote = "\n".join(f"> {plain(line)}" for line in kept.quote.splitlines() if line.strip())
+        lines.append(f"{quote}\n>\n> {plain(kept.chapter)}")
         if kept.note:
-            lines.append(f"**My note.** {_plain(kept.note)}")
+            lines.append(f"**My note.** {plain(kept.note)}")
     return "## Highlights\n\n" + "\n\n".join(lines)
 
 
-def _plain(text: str) -> str:
+def plain(text: str) -> str:
     """Keep book text from turning into markup, links or HTML inside the note."""
     return re.sub(r"([\\`*_\[\]<>#|])", r"\\\1", text)

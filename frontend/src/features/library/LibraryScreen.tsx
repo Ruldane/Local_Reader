@@ -2,7 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { listBooks, listShelves } from "../../api/library";
-import { Field, Problem } from "../../design/controls";
+import { Button, Field, Problem } from "../../design/controls";
+import { SettingsDialog } from "../settings/SettingsDialog";
 import { AddBooks, useAddBooks } from "./AddBooks";
 import { Bench } from "./Bench";
 import { BookCard } from "./BookCard";
@@ -19,6 +20,8 @@ export function LibraryScreen() {
   const [query, setQuery] = useState("");
   const [shelfId, setShelfId] = useState<string | null>(null);
   const [openCard, setOpenCard] = useState<string | null>(null);
+
+  const [showsSettings, setShowsSettings] = useState(false);
 
   const all = books.data ?? [];
   const shelf = shelves.data?.find((candidate) => candidate.id === shelfId);
@@ -40,7 +43,12 @@ export function LibraryScreen() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <AddBooks adding={adding} />
+        <div className={styles.actions}>
+          <Button look="plain" onClick={() => setShowsSettings(true)}>
+            Settings
+          </Button>
+          <AddBooks adding={adding} />
+        </div>
       </header>
 
       {books.isError && <Problem error={books.error} />}
@@ -66,6 +74,7 @@ export function LibraryScreen() {
         )
       )}
 
+      {showsSettings && <SettingsDialog onClose={() => setShowsSettings(false)} />}
       {onCard && (
         <BookCard
           key={onCard.id}

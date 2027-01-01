@@ -1,5 +1,5 @@
 /** What can be done with selected words. Tab enters it, Escape leaves it. */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { HighlightColor } from "../../api/types";
 import { Button } from "../../design/controls";
 import styles from "./SelectionToolbar.module.css";
@@ -13,26 +13,41 @@ interface Props {
   onNote(): void;
   onListen(): void;
   onReadFromHere(): void;
+  /** What the Translate button opens. Without it there is no such button. */
+  translation?: ReactNode;
   onClose(): void;
 }
 
 const GAP = 12;
 
 export function SelectionToolbar(props: Props) {
-  const { selected, canListen, onHighlight, onNote, onListen, onReadFromHere, onClose } = props;
+  const { selected, canListen, translation } = props;
+  const { onHighlight, onNote, onListen, onReadFromHere, onClose } = props;
   const bar = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ left: 0, top: 0 });
   const [copied, setCopied] = useState(false);
+  const [translates, setTranslates] = useState(false);
+
+  useEffect(() => {
+    setCopied(false);
+    setTranslates(false);
+  }, [selected.text]);
 
   useLayoutEffect(() => {
     const { box } = selected;
-    const { width, height } = bar.current!.getBoundingClientRect();
-    const above = box.top - height - GAP;
-    setPlace({
-      left: Math.min(Math.max(GAP, box.left + box.width / 2 - width / 2), innerWidth - width - GAP),
-      top: above > GAP ? above : Math.min(box.bottom + GAP, innerHeight - height - GAP),
-    });
-    setCopied(false);
+    function settle() {
+      const { width, height } = bar.current!.getBoundingClientRect();
+      const above = box.top - height - GAP;
+      const left = box.left + box.width / 2 - width / 2;
+      setPlace({
+        left: Math.min(Math.max(GAP, left), innerWidth - width - GAP),
+        top: above > GAP ? above : Math.min(box.bottom + GAP, innerHeight - height - GAP),
+      });
+    }
+    settle();
+    const observer = new ResizeObserver(settle); // a translation makes it taller
+    observer.observe(bar.current!);
+    return () => observer.disconnect();
   }, [selected]);
 
   useEffect(() => {
@@ -57,40 +72,52 @@ export function SelectionToolbar(props: Props) {
       // Pressing a tool must not drop the selection it works on.
       onPointerDown={(event) => event.preventDefault()}
     >
-      {COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          className={styles.color}
-          data-color={color}
-          onClick={() => onHighlight(color)}
-          aria-label={`Highlight in ${color}`}
-          title={`Highlight in ${color}`}
+      <div className={styles.tools}>
+        {COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            className={styles.color}
+            data-color={color}
+            onClick={() => onHighlight(color)}
+            aria-label={`Highlight in ${color}`}
+            title={`Highlight in ${color}`}
+          >
+            Aa
+          </button>
+        ))}
+        <Button look="plain" onClick={onNote}>
+          Note
+        </Button>
+        <Button
+          look="plain"
+          onClick={() =>
+            void navigator.clipboard.writeText(selected.text).then(() => setCopied(true))
+          }
         >
-          Aa
-        </button>
-      ))}
-      <Button look="plain" onClick={onNote}>
-        Note
-      </Button>
-      <Button
-        look="plain"
-        onClick={() =>
-          void navigator.clipboard.writeText(selected.text).then(() => setCopied(true))
-        }
-      >
-        {copied ? "Copied" : "Copy"}
-      </Button>
-      {canListen && (
-        <>
-          <Button look="plain" onClick={onListen}>
-            Listen
+          {copied ? "Copied" : "Copy"}
+        </Button>
+        {canListen && (
+          <>
+            <Button look="plain" onClick={onListen}>
+              Listen
+            </Button>
+            <Button look="plain" onClick={onReadFromHere}>
+              Read from here
+            </Button>
+          </>
+        )}
+        {translation && (
+          <Button
+            look="plain"
+            aria-expanded={translates}
+            onClick={() => setTranslates(!translates)}
+          >
+            Translate
           </Button>
-          <Button look="plain" onClick={onReadFromHere}>
-            Read from here
-          </Button>
-        </>
-      )}
+        )}
+      </div>
+      {translates && translation}
     </div>
   );
 }

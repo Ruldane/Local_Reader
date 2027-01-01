@@ -1,10 +1,11 @@
 """Close the reading session and write its note."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import date
 from uuid import UUID
 
-from reader.domain.anchors import Anchor, Span, merge_spans, slice_block
+from reader.domain.anchors import Anchor, Span, intersection, merge_spans, slice_block
 from reader.domain.books import BlockKind
 from reader.domain.errors import InvalidRequest
 from reader.domain.key_sentences import pick_key_sentences
@@ -21,8 +22,13 @@ from reader.domain.session_note import (
 )
 from reader.use_cases.ports import Library
 
+type ToEnglish = Callable[[Sequence[str]], list[str]]
 
-def finish_session(library: Library, book_id: UUID, day: date) -> NoteRecord:
+
+def finish_session(
+    library: Library, book_id: UUID, day: date, to_english: ToEnglish | None = None
+) -> NoteRecord:
+    """`to_english` translates from the language of the book. Notes work without it."""
     book = library.books.get(book_id)
     session = library.sessions.open_session(book_id)
     passages = library.sessions.passages(session.id) if session else []
@@ -47,11 +53,23 @@ def finish_session(library: Library, book_id: UUID, day: date) -> NoteRecord:
         ],
         resume_at=_resume_line(library, book, chapters),
     )
+    if to_english and book.language != "en":
+        content = _translated(content, to_english)
     note = library.sessions.add_note(
         book_id, session.id, note_title(content), note_file_name(content), write_note(content)
     )
     library.sessions.finish(session.id)
     return note
+
+
+def _translated(content: NoteContent, to_english: ToEnglish) -> NoteContent:
+    chosen = [sentence for section in content.sections for sentence in section.key_sentences]
+    english = iter(to_english(chosen) if chosen else [])
+    sections = [
+        replace(section, key_sentences=tuple(next(english) for _ in section.key_sentences))
+        for section in content.sections
+    ]
+    return replace(content, sections=sections, is_translated=True)
 
 
 def _covered_sections(
@@ -62,7 +80,7 @@ def _covered_sections(
     places: list[tuple[str, str]] = []
     for chapter in chapters:
         whole = Span(Anchor(chapter.first_block), Anchor(chapter.last_block + 1))
-        parts = [part for span in spans if (part := _intersection(span, whole))]
+        parts = [part for span in spans if (part := intersection(span, whole))]
         if not parts:
             continue
         pieces: list[str] = []
@@ -83,11 +101,6 @@ def _covered_sections(
         CoveredSection(title, where, tuple(chosen))
         for (title, where), chosen in zip(places, sentences, strict=True)
     ]
-
-
-def _intersection(a: Span, b: Span) -> Span | None:
-    start, end = max(a.start, b.start), min(a.end, b.end)
-    return Span(start, end) if start < end else None
 
 
 def _describe(pages: Sequence[int], words: int, chapter_words: int) -> str:

@@ -5,8 +5,10 @@ __pycache__/
 .*_cache/
 .env
 .env.*
+.provider-secrets/
 *.epub
 *.pdf
+*.zip
 test-results/
 playwright-report/
 .playwright-mcp/

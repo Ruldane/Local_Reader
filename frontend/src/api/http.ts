@@ -17,6 +17,8 @@ interface Options {
   body?: unknown;
   /** Let the request finish even when the page is closing. */
   keepalive?: boolean;
+  /** What comes back when it is not JSON. */
+  expect?: "blob";
 }
 
 export async function request<T>(method: Method, path: string, options: Options = {}): Promise<T> {
@@ -28,6 +30,7 @@ export async function request<T>(method: Method, path: string, options: Options 
     headers: sent !== undefined && !isFile ? { "Content-Type": "application/json" } : undefined,
     body: isFile ? sent : JSON.stringify(sent),
   });
+  if (reply.ok && options.expect === "blob") return (await reply.blob()) as T;
   const text = await reply.text();
   const body = text && isJson(reply) ? JSON.parse(text) : null;
   if (!reply.ok) throw new ApiError(reply.status, explain(reply.status, body), body);

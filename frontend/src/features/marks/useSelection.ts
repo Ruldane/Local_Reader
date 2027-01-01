@@ -19,7 +19,12 @@ export function useSelection(root: RefObject<HTMLElement | null>) {
     let isPressed = false;
     const read = () => {
       clearTimeout(timer);
-      if (!isPressed) timer = setTimeout(() => setSelected(readSelection(root.current)), SETTLE);
+      if (isPressed) return;
+      timer = setTimeout(() => {
+        const next = readSelection(root.current);
+        // A click on the toolbar reads the same words again, which must change nothing.
+        setSelected((known) => (known && next && isSame(known, next) ? known : next));
+      }, SETTLE);
     };
     const press = () => {
       isPressed = true;
@@ -48,6 +53,11 @@ export function useSelection(root: RefObject<HTMLElement | null>) {
     setSelected(null);
   };
   return { selected, clear };
+}
+
+function isSame(a: Selected, b: Selected): boolean {
+  const words = (s: Selected) => JSON.stringify([s.span, s.text, s.box]);
+  return words(a) === words(b);
 }
 
 function readSelection(root: HTMLElement | null): Selected | null {
