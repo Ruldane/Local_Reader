@@ -6,10 +6,11 @@
  * with one task and only the tools of Local Reader, and waits for it to finish.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { appAddress } from "./app.mjs";
 
 const EVERY = 1_000;
 const LONGEST = 20 * 60_000;
@@ -93,7 +94,8 @@ function run(agent, request, address) {
  * Started from inside an agent, the new one would believe it belongs to that conversation.
  * And with a key in sight it would send a bill, when the app promised the subscription.
  */
-const KEPT_BACK = /^(CLAUDECODE$|CLAUDE_CODE_(?!OAUTH_TOKEN|GIT_BASH_PATH)|ANTHROPIC_|OPENAI_|CODEX_API_KEY$)/i;
+const KEPT_BACK =
+  /^(CLAUDECODE$|CLAUDE_CODE_(?!OAUTH_TOKEN|GIT_BASH_PATH)|ANTHROPIC_|OPENAI_|CODEX_API_KEY$)/i;
 export const cleaned = (variables) =>
   Object.fromEntries(Object.entries(variables).filter(([name]) => !KEPT_BACK.test(name)));
 
@@ -112,16 +114,8 @@ async function post(address, path, body) {
   return reply.status === 204 ? null : reply.json();
 }
 
-const settingsFile = () => {
-  const file = new URL("../.env", import.meta.url);
-  return existsSync(file) ? readFileSync(file, "utf8") : "";
-};
-
-/** Only the port is read from `.env`. The keys next to it are none of this program's business. */
-export const portIn = (text) => text.match(/^\s*READER_PORT\s*=\s*["']?(\d+)/m)?.[1] ?? "4400";
-
 async function main() {
-  const address = `http://127.0.0.1:${process.env.READER_PORT ?? portIn(settingsFile())}`;
+  const address = appAddress();
   const agents = Object.keys(AGENTS).filter((id) => isInstalled(AGENTS[id]));
   if (!agents.length) {
     console.error("Neither Claude Code nor Codex was found on this PC. Install one of them first.");

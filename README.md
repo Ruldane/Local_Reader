@@ -21,6 +21,10 @@ The first start downloads and builds everything, so give it a few minutes. Then 
 
 `npm stop` stops it. Your books stay.
 
+**Voices and translation** are optional. Install them in the app, in Settings, or with `npm run languages`, which lists them with their size.
+
+**Rather have an AI agent do it?** Open this folder in Claude Code or Codex and say "set this up for me". [`AGENTS.md`](AGENTS.md) tells it each step, what to ask you, and how to check its work.
+
 ## The thread
 
 A bookmark says where you stopped. It does not say what you read.

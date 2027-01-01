@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { AGENTS, cleaned, lastLine, portIn, taskFor } from "./agents.mjs";
+import { AGENTS, cleaned, lastLine, taskFor } from "./agents.mjs";
 
 test("Claude Code gets the tools of Local Reader and no other", () => {
   const folder = mkdtempSync(join(tmpdir(), "agents-test-"));
@@ -37,12 +37,6 @@ test("an agent never inherits a conversation, or a key that would send a bill", 
     OPENAI_API_KEY: "b",
   });
   assert.deepEqual(kept, { PATH: "p" });
-});
-
-test("the helper finds the port the app was given", () => {
-  assert.equal(portIn(""), "4400");
-  assert.equal(portIn("ANTHROPIC_API_KEY=x\nREADER_PORT=4500\n"), "4500");
-  assert.equal(portIn("# READER_PORT=4500"), "4400");
 });
 
 test("the last thing said is the useful one", () => {

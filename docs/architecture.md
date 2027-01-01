@@ -105,6 +105,18 @@ With an API key the path is the same, without the helper: `use_cases/write_onlin
 
 After changing a route, run `npm run contracts`. The TypeScript types come from the API, so a mismatch fails the type check.
 
+### Add a language
+
+A **voice** is one entry in `engine/src/engine/catalog.py`, for any language that Piper speaks. Give the address at a fixed version, the exact size and the SHA 256 of each file: a file that does not match is refused. Write the license in `credit`. Nothing else changes: the player offers a voice when its language is the language of the book.
+
+A **translation** touches more, because the app knows one pair today, English and French:
+
+1. The pack, in `catalog.py`. `engine/src/engine/preparation.py` expects the OPUS MT format.
+2. The languages accepted: `target` in `web/schemas.py` and `web/schemas_writing.py`, `_LANGUAGES` in `domain/requests.py`, then `npm run contracts`.
+3. The pair offered for each book: `Language` in `frontend/src/api/engine.ts` and `OTHER_SIDE` in `features/engine/useEngine.ts`.
+
+`npm run languages` reads the catalog, so it needs no change. Add the new name to step 3 of `AGENTS.md`.
+
 ## Choices that differ from the plan
 
 [`LISEUSE_LOCALE_PLAN.md`](../LISEUSE_LOCALE_PLAN.md) is the original plan, for the whole project. This version differs on a few points:

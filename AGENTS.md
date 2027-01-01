@@ -2,17 +2,37 @@
 
 A private reader for EPUB, PDF and text files. It runs on one PC, in Docker, and opens in the browser. Reading, listening, highlights, notes and search all work without AI. Natural voices, translation and written summaries are optional.
 
-## Run it on another PC
+## Set it up on a PC
 
-Install these first:
+Written so that an AI agent can do it alone, and so that a person can follow it by hand. Do the steps in order. Each one says how to know that it is done.
 
-| Tool | Why | Check |
+### 0. Ask first
+
+Everything below step 2 is optional. Ask the person once, in one message, what they want:
+
+| Question | Answers |
+| --- | --- |
+| Natural voices? | French (63 MB), English (64 MB), both, none |
+| Translation on this PC? | English to French (278 MB), French to English (278 MB), both, none |
+| Who writes summaries and careful translations? | Nobody but this PC (default), their Claude Code or Codex, or an API key they pay for |
+| Do they bring a library from another PC? | The path of the backup `.zip` |
+| Do they keep notes in Obsidian? | They will choose the folder themselves, in step 6 |
+
+Downloading and installing need their yes. These parts belong to the person, so ask and wait: accepting the Docker terms, signing in to Claude Code or Codex, typing an API key, choosing the Obsidian folder. Never ask for a key in a conversation.
+
+### 1. The tools
+
+| Tool | Check | Install on Windows |
 | --- | --- | --- |
-| [Git](https://git-scm.com) | Get the code | `git --version` |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/), started | Runs the app and its database | `docker info` |
-| [Node.js](https://nodejs.org) 24 | The short `npm` commands | `node --version` |
+| [Git](https://git-scm.com) | `git --version` | `winget install --id Git.Git` |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | `docker info` | `winget install --id Docker.DockerDesktop`, then start it once by hand |
+| [Node.js](https://nodejs.org) 24 or later | `node --version` | `winget install --id OpenJS.NodeJS.LTS` |
 
-Python is not needed: it runs inside Docker.
+Open a new terminal after an install. Python is not needed: it runs inside Docker.
+
+**Done when** all three checks answer without an error.
+
+### 2. The app
 
 ```powershell
 git clone https://github.com/Ruldane/Local_Reader.git
@@ -20,34 +40,87 @@ cd Local_Reader
 npm start
 ```
 
-The first start builds everything and takes a few minutes. Then open http://127.0.0.1:4400.
+The first start builds everything and takes several minutes, so give the command a long timeout. Every other command here runs from this folder.
 
-To check that it works, open http://127.0.0.1:4400/api/health. It answers `{"status":"ready","books":0}` on a new PC.
+**Done when** http://127.0.0.1:4400/api/health answers `{"status":"ready","books":0}`. The app is at http://127.0.0.1:4400.
 
-There is no account, no key and no `.env` file to create, unless you want the options below.
+There is no account to create. One PC has one library: a second clone on the same PC opens the same books.
 
-### Bring your library along
+### 3. The languages
 
-Git carries the code, never your books. They live in two Docker volumes on the first PC.
+The app runs in the browser of this PC and already speaks with the voices of Windows or macOS. These packs add natural voices and translation, and run without internet once installed.
 
-1. On the first PC: **Settings**, then **Download a backup**.
-2. Copy the `.zip` file to the other PC.
-3. On the other PC: **Settings**, then **Restore a backup**.
+```powershell
+npm run languages
+```
 
-Restoring only adds what is missing. It never replaces a book that is already there.
+It lists what is installed and the size of what is not. Install only what the person chose, by name:
 
-### Optional: voices, translation, summaries
+```powershell
+npm run languages install voice-fr-siwis translate-en-fr
+```
 
-Everything is chosen in **Settings**, and nothing is on by default.
-
-| You want | Do this |
+| Name | What it gives |
 | --- | --- |
-| Natural voices, or translation on this PC | Settings, **Voices and translation**, Install. Once per PC, 683 MB for all four |
-| Notes in Obsidian | Settings, **Obsidian**, Choose a folder. Once per browser. Chrome or Edge |
-| Summaries or translations by Claude or GPT | Put `ANTHROPIC_API_KEY=` or `OPENAI_API_KEY=` and your key in `.env`, then `npm start`. Settings, **Who writes**, API key |
-| The same by Claude Code or Codex | Install and sign in to it on this PC. Run `npm run agents` in a second terminal and leave it open. Settings, **Who writes**, MCP |
+| `voice-fr-siwis` | Reads French aloud |
+| `voice-en-ljspeech` | Reads English aloud |
+| `translate-en-fr` | Shows or reads an English book in French |
+| `translate-fr-en` | Shows or reads a French book in English. Also puts the session notes of French books in English |
+| `all` | The four, 683 MB |
 
-A backup holds the books, notes and translations. It does not hold keys, installed voices, or the Obsidian folder: set those again on the new PC.
+To **listen** to an English book in French, install both `translate-en-fr` and `voice-fr-siwis`.
+
+The command waits for the end, and can be run again after a failure. The same packs are in the app, in **Settings**, **Voices and translation**. They are kept when the app is updated.
+
+**Done when** the command ends without an error and each chosen line says `installed`.
+
+These translations are good enough to follow a text, and weak on technical terms. For a technical book, offer step 4.
+
+### 4. Who writes summaries and careful translations
+
+Skip this step to stay on this PC only. Choosing a writer sends nothing: each summary and each chapter starts with a click in the app.
+
+**With Claude Code or Codex.** It counts in the subscription of the person, with no extra bill.
+
+1. Check that `claude --version` or `codex --version` answers, and that the person has signed in to it.
+2. Have this run in a terminal of its own, which stays open while they read:
+
+```powershell
+npm run agents
+```
+
+**With an API key.** The person creates a file named `.env` in this folder and types one of these lines, or both. Then run `npm start` again.
+
+```text
+ANTHROPIC_API_KEY=
+OPENAI_API_KEY=
+```
+
+**Then choose**, in **Settings**, **Who writes**, or by sending `PUT http://127.0.0.1:4400/api/options` with the JSON `{"summarize_with": "claude-code", "translate_with": "local"}`. Both fields are needed. `GET` on the same address lists every writer.
+
+**Done when** that `GET` shows `"is_ready": true` for the chosen writer. For an agent, `"helper_is_running"` is `true` too.
+
+### 5. The library from another PC
+
+Git carries the code, never the books. On the first PC: **Settings**, **Download a backup**. Copy the `.zip`, then on the new PC: **Settings**, **Restore a backup**, or:
+
+```powershell
+curl.exe -F "file=@C:/path/to/backup.zip" http://127.0.0.1:4400/api/backup/restore
+```
+
+Restoring only adds what is missing. A backup holds books, notes, highlights and translations. It does not hold keys, languages, or the Obsidian folder.
+
+**Done when** the answer gives the number of books in `added`.
+
+### 6. Obsidian
+
+Only the person can do this, because the browser asks them: **Settings**, **Obsidian**, **Choose a folder**, in Chrome or Edge. Once per browser.
+
+### 7. Tell the person
+
+Say what was installed, what was skipped, the address of the app, and, if they chose an agent, that `npm run agents` must be open when they ask for a summary.
+
+## Use it
 
 ### Every day
 
@@ -55,6 +128,7 @@ A backup holds the books, notes and translations. It does not hold keys, install
 | --- | --- |
 | `npm start` | Start, or rebuild after a change |
 | `npm stop` | Stop. Books and notes stay |
+| `npm run languages` | See or install voices and translation |
 | `npm run agents` | Let the app start Claude Code or Codex. Only for MCP |
 | `git pull`, then `npm start` | Update. The database updates itself |
 | `docker compose logs reader` | See what went wrong |
@@ -95,7 +169,7 @@ Browser  ->  reader (Python, port 4400)  ->  db (PostgreSQL, not reachable from 
 | `backend/src/reader/adapters` | PostgreSQL, EPUB, PDF, files, Anthropic, OpenAI, writing guides |
 | `backend/src/reader/web` | HTTP routes and MCP tools |
 | `engine` | Natural voices and translation |
-| `scripts` | The helper that starts agents |
+| `scripts` | The helper that starts agents, and the languages command |
 | `frontend/src/core` | Logic without React |
 | `frontend/src/platform` | What the browser provides |
 | `frontend/src/features` | One folder per thing on screen |

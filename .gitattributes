@@ -1,0 +1,2 @@
+# The same line endings on every PC, so that tests and containers read the same files.
+* text=auto eol=lf
