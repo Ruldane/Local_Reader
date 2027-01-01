@@ -1,1 +1,1 @@
-"""Translations between the outside world (files, PostgreSQL) and the domain."""
+"""Translations between the outside world (files, SQLite) and the domain."""

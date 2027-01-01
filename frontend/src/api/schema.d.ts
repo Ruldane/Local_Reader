@@ -31,7 +31,10 @@ export interface paths {
         /** List Books */
         get: operations["list_books_api_books_get"];
         put?: never;
-        /** Add Book */
+        /**
+         * Add Book
+         * @description A file already in the library stays where it is. The reply says in which space.
+         */
         post: operations["add_book_api_books_post"];
         delete?: never;
         options?: never;
@@ -56,6 +59,23 @@ export interface paths {
         head?: never;
         /** Change Book */
         patch: operations["change_book_api_books__book_id__patch"];
+        trace?: never;
+    };
+    "/api/books/{book_id}/space": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move Book */
+        put: operations["move_book_api_books__book_id__space_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/books/{book_id}/chapters/{number}": {
@@ -417,6 +437,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drive/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look
+         * @description Search the folders of Google Drive on this PC. Nothing is sent and no file is opened.
+         */
+        post: operations["look_api_drive_look_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Found */
+        get: operations["found_api_drive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/files/{file_id}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add From Drive
+         * @description Drive brings the file, and the library keeps a copy. The one in Drive is not changed.
+         */
+        post: operations["add_from_drive_api_drive_files__file_id__book_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engine": {
         parameters: {
             query?: never;
@@ -634,7 +711,7 @@ export interface paths {
         put?: never;
         /**
          * Next Task
-         * @description Called every second or so by `npm run agents`, which starts the agent asked for.
+         * @description Called every second or so by `scripts/agents.mjs`, which starts the agent asked for.
          */
         post: operations["next_task_api_helper_next_post"];
         delete?: never;
@@ -724,6 +801,8 @@ export interface components {
              * Format: binary
              */
             file: string;
+            /** @default books */
+            space: components["schemas"]["Space"];
         };
         /** Body_restore_backup_api_backup_restore_post */
         Body_restore_backup_api_backup_restore_post: {
@@ -756,10 +835,10 @@ export interface components {
          * BookFormat
          * @enum {string}
          */
-        BookFormat: "epub" | "pdf" | "txt";
+        BookFormat: "epub" | "pdf" | "txt" | "md" | "html" | "docx";
         /**
          * BookOnPileOut
-         * @description A book in the library, with what its spine shows.
+         * @description A book or a document in the library, with what shows from outside.
          */
         BookOnPileOut: {
             /**
@@ -787,6 +866,7 @@ export interface components {
             imported_at: string;
             /** Opened At */
             opened_at: string | null;
+            space: components["schemas"]["Space"];
             /**
              * Eyes At
              * @description Words before the reading bookmark
@@ -799,6 +879,11 @@ export interface components {
             voice_at: number | null;
             /** Coverage */
             coverage: components["schemas"]["WordRangeOut"][];
+            /**
+             * Opening
+             * @description The first words of a document. Empty for a book
+             */
+            opening: string;
         };
         /** BookOut */
         BookOut: {
@@ -827,6 +912,7 @@ export interface components {
             imported_at: string;
             /** Opened At */
             opened_at: string | null;
+            space: components["schemas"]["Space"];
         };
         /** BookmarksOut */
         BookmarksOut: {
@@ -868,6 +954,32 @@ export interface components {
          * @enum {string}
          */
         CursorKind: "visual" | "audio";
+        /** DriveFileOut */
+        DriveFileOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Folder */
+            folder: string;
+            format: components["schemas"]["BookFormat"];
+            /** Size */
+            size: number;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /** DriveOut */
+        DriveOut: {
+            /** Is Here */
+            is_here: boolean;
+            /** Is Looking */
+            is_looking: boolean;
+            /** Files */
+            files: components["schemas"]["DriveFileOut"][];
+        };
         /** EngineOut */
         EngineOut: {
             /** Is Running */
@@ -1233,6 +1345,13 @@ export interface components {
         ShelfIn: {
             /** Name */
             name: string;
+            /** @default books */
+            space: components["schemas"]["Space"];
+        };
+        /** ShelfName */
+        ShelfName: {
+            /** Name */
+            name: string;
         };
         /** ShelfOut */
         ShelfOut: {
@@ -1243,8 +1362,19 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            space: components["schemas"]["Space"];
             /** Book Ids */
             book_ids: string[];
+        };
+        /**
+         * Space
+         * @description Two collections that never mix. A file is in the one where the reader put it.
+         * @enum {string}
+         */
+        Space: "books" | "documents";
+        /** SpaceIn */
+        SpaceIn: {
+            space: components["schemas"]["Space"];
         };
         /** SpanJson */
         SpanJson: {
@@ -1472,6 +1602,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BookChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_book_api_books__book_id__space_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceIn"];
             };
         };
         responses: {
@@ -2012,7 +2177,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ShelfIn"];
+                "application/json": components["schemas"]["ShelfName"];
             };
         };
         responses: {
@@ -2247,6 +2412,7 @@ export interface operations {
             query: {
                 q: string;
                 book?: string | null;
+                space?: components["schemas"]["Space"] | null;
             };
             header?: never;
             path?: never;
@@ -2314,6 +2480,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_api_drive_look_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveOut"];
+                };
+            };
+        };
+    };
+    found_api_drive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveOut"];
+                };
+            };
+        };
+    };
+    add_from_drive_api_drive_files__file_id__book_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookOut"];
                 };
             };
             /** @description Validation Error */

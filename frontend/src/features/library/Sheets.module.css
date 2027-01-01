@@ -1,0 +1,124 @@
+.desk {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 2.25rem 2rem;
+  padding-bottom: 3rem;
+}
+
+.sheet {
+  position: relative;
+  transform: rotate(var(--lean));
+  animation: lay 380ms var(--settle) backwards;
+  animation-delay: calc(min(var(--order), 12) * 40ms);
+}
+
+@keyframes lay {
+  from {
+    opacity: 0;
+    transform: translateY(20px) rotate(calc(var(--lean) + 2deg));
+  }
+}
+
+.paper {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  aspect-ratio: 4 / 5;
+  padding: 1.1rem 1.25rem 1rem;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow:
+    var(--below, 0 0 #0000),
+    0 10px 16px -12px rgb(var(--shade) / 0.55);
+  transition: transform var(--calm) var(--settle);
+}
+
+/* The edges of the sheets below, a little out of line. */
+.sheet[data-sheets="2"] {
+  --below: 4px 4px 0 -1px var(--paper-edge), 4px 4px 0 0 var(--line);
+}
+
+.sheet[data-sheets="3"] {
+  --below:
+    4px 4px 0 -1px var(--paper-edge), 4px 4px 0 0 var(--line), 8px 8px 0 -1px var(--paper-edge),
+    8px 8px 0 0 var(--line);
+}
+
+.sheet:hover .paper,
+.paper:focus-visible {
+  transform: translateY(-8px);
+}
+
+.facts {
+  display: flex;
+  justify-content: space-between;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 600 1.5rem/1.1 var(--display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* The text runs on below the edge, as it does in the document. */
+.opening {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.thread {
+  height: 24px;
+}
+
+.details {
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--action);
+  border-radius: var(--round);
+  background: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 560;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--quick);
+}
+
+.sheet:hover .details,
+.details:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .details {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .desk {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .paper {
+    aspect-ratio: auto;
+    max-height: 17rem;
+  }
+}

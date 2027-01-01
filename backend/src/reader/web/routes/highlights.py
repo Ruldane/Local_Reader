@@ -4,14 +4,14 @@ from fastapi import APIRouter
 
 from reader.domain.highlights import check_note
 from reader.use_cases.keep_highlight import keep_highlight
-from reader.web.dependencies import StoresDep
+from reader.web.dependencies import ReadingDep, StoresDep
 from reader.web.schemas import HighlightChange, HighlightIn, HighlightOut
 
 router = APIRouter(tags=["highlights"])
 
 
 @router.get("/books/{book_id}/highlights")
-def list_highlights(book_id: UUID, stores: StoresDep) -> list[HighlightOut]:
+def list_highlights(book_id: UUID, stores: ReadingDep) -> list[HighlightOut]:
     return [HighlightOut.of(h) for h in stores.highlights.of_book(book_id)]
 
 

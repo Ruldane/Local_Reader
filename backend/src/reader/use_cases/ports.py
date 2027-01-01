@@ -1,6 +1,6 @@
 """What the use cases need from storage.
 
-`adapters/postgres` provides it in production. These names describe reading, not tables,
+`adapters/sqlite` provides it in production. These names describe reading, not tables,
 and only hold what a use case really calls. Simple reads and writes skip this file:
 the web routes call the stores directly.
 """

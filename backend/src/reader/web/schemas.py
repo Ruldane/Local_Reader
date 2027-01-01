@@ -9,11 +9,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from reader.adapters.drive import DriveFile
 from reader.domain.anchors import Anchor, Span
 from reader.domain.books import BlockKind, BookFormat, MarkStyle
 from reader.domain.coverage import Channel
 from reader.domain.highlights import HighlightColor
-from reader.domain.library import BlockRecord, BookRecord, HighlightRecord
+from reader.domain.library import BlockRecord, BookRecord, HighlightRecord, Space
 from reader.domain.preferences import Scope
 from reader.domain.progress import Progress
 
@@ -77,21 +78,28 @@ class BookOut(Schema):
     cover: str | None
     imported_at: datetime
     opened_at: datetime | None
+    space: Space
 
 
 class BookOnPileOut(BookOut):
-    """A book in the library, with what its spine shows."""
+    """A book or a document in the library, with what shows from outside."""
 
     eyes_at: int | None = Field(description="Words before the reading bookmark")
     voice_at: int | None = Field(description="Words before the listening bookmark")
     coverage: list[WordRangeOut]
+    opening: str = Field(description="The first words of a document. Empty for a book")
 
     @classmethod
     def of(
-        cls, book: BookRecord, eyes: int | None, voice: int | None, coverage: list[WordRangeOut]
+        cls,
+        book: BookRecord,
+        eyes: int | None,
+        voice: int | None,
+        coverage: list[WordRangeOut],
+        opening: str,
     ) -> "BookOnPileOut":
         base = BookOut.model_validate(book).model_dump()
-        return cls(**base, eyes_at=eyes, voice_at=voice, coverage=coverage)
+        return cls(**base, eyes_at=eyes, voice_at=voice, coverage=coverage, opening=opening)
 
 
 class ChapterOut(Schema):
@@ -108,6 +116,10 @@ class BookDetailsOut(Schema):
     chapters: list[ChapterOut]
     page_starts: list[int] = Field(description="First block of each page. Empty unless PDF")
     bookmarks: BookmarksOut
+
+
+class SpaceIn(Schema):
+    space: Space
 
 
 class BookChange(Schema):
@@ -201,13 +213,18 @@ class NoteOut(Schema):
     written_by: str | None = Field(description="Empty for a note made by rules on this PC")
 
 
-class ShelfIn(Schema):
+class ShelfName(Schema):
     name: Name
+
+
+class ShelfIn(ShelfName):
+    space: Space = Space.BOOKS
 
 
 class ShelfOut(Schema):
     id: UUID
     name: str
+    space: Space
     book_ids: list[UUID]
 
 
@@ -302,3 +319,29 @@ class TranslationOut(Schema):
     """None where nobody translated yet, which only happens without the engine."""
 
     sentences: list[str | None]
+
+
+class DriveFileOut(Schema):
+    id: str
+    name: str
+    folder: str
+    format: BookFormat
+    size: int
+    changed_at: datetime
+
+    @classmethod
+    def of(cls, file: DriveFile) -> "DriveFileOut":
+        return cls(
+            id=file.id,
+            name=file.path.name,
+            folder=file.folder,
+            format=file.format,
+            size=file.size,
+            changed_at=file.changed_at,
+        )
+
+
+class DriveOut(Schema):
+    is_here: bool  # Google Drive for desktop is on this PC
+    is_looking: bool  # more files may still appear
+    files: list[DriveFileOut]

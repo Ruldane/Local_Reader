@@ -1,5 +1,6 @@
 """The HTTP application: routes, error replies and local only protection."""
 
+import mimetypes
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
@@ -13,6 +14,7 @@ from starlette.routing import Route
 
 from reader.domain.backup import UnreadableBackup
 from reader.domain.errors import (
+    DriveUnavailable,
     EngineUnavailable,
     InvalidRequest,
     LibraryNotWritable,
@@ -26,6 +28,7 @@ from reader.web.agent_tools import AgentDoor
 from reader.web.routes import (
     backup,
     books,
+    drive,
     engine,
     health,
     highlights,
@@ -46,7 +49,17 @@ _STATUS = {
     UnreadableBackup: 415,
     LibraryNotWritable: 507,
     EngineUnavailable: 503,
+    DriveUnavailable: 503,
     WritingFailed: 502,
+}
+# Windows lets any installed program change what these mean, and browsers then refuse the files.
+_FILE_TYPES = {
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".svg": "image/svg+xml",
+    ".wasm": "application/wasm",
+    ".woff2": "font/woff2",
 }
 _PAGE_POLICY = (
     "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
@@ -64,8 +77,8 @@ def build_app(
 ) -> FastAPI:
     app = FastAPI(title="Local Reader", lifespan=lifespan)
     for resource in (
-        health, books, progress, highlights, sessions, shelves, preferences, search, backup, engine,
-        options, writing,
+        health, books, drive, progress, highlights, sessions, shelves, preferences, search, backup,
+        engine, options, writing,
     ):  # fmt: skip
         app.include_router(resource.router, prefix="/api")
 
@@ -98,6 +111,8 @@ def build_app(
 
 
 def _serve_site(app: FastAPI, site: Path) -> None:
+    for ending, kind in _FILE_TYPES.items():
+        mimetypes.add_type(kind, ending)
     app.mount("/assets", StaticFiles(directory=site / "assets"))
 
     @app.get("/{path:path}", include_in_schema=False)

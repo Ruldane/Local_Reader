@@ -21,6 +21,10 @@ class LibraryNotWritable(ReaderError):
     """The folder of the library refuses new files: wrong owner, or a full disk."""
 
 
+class DriveUnavailable(ReaderError):
+    """Google Drive could not bring a file."""
+
+
 class EngineUnavailable(ReaderError):
     """A voice or a translation was asked for, and cannot be made now."""
 

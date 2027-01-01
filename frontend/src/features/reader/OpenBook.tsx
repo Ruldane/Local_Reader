@@ -24,6 +24,7 @@ import styles from "./OpenBook.module.css";
 import { Panels } from "./Panels";
 import { Rail } from "./Rail";
 import { ScrollLayout } from "./ScrollLayout";
+import { SPACES } from "../../core/spaces";
 import { SpreadLayout } from "./SpreadLayout";
 import { type PanelName, TopBar } from "./TopBar";
 import { useBookmarks } from "./useBookmarks";
@@ -173,6 +174,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
   return (
     <div className={styles.screen} style={style}>
       <TopBar
+        home={SPACES[book.space].name}
         title={book.title}
         chapter={chapter.title}
         share={eyesAt === null || !book.word_count ? 0 : eyesAt / book.word_count}
@@ -180,7 +182,7 @@ export function OpenBook({ details, preferences, preferencesError, onPreferences
         onToggle={toggle}
         onLeave={() => {
           void queries.invalidateQueries({ queryKey: ["books"] });
-          navigate("/");
+          navigate(SPACES[book.space].path);
         }}
       />
       <div className={styles.middle}>

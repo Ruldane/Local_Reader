@@ -13,3 +13,6 @@ test-results/
 playwright-report/
 .playwright-mcp/
 frontend/public/pdf/
+.runtime/
+*.db
+*.db-*

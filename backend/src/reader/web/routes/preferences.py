@@ -3,20 +3,20 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from reader.domain.preferences import Layer, Scope, check_values, resolve
-from reader.web.dependencies import StoresDep
+from reader.web.dependencies import ReadingDep, StoresDep
 from reader.web.schemas import PreferencesOut, PreferenceValues
 
 router = APIRouter(tags=["preferences"])
 
 
 @router.get("/preferences")
-def everywhere(stores: StoresDep) -> PreferencesOut:
+def everywhere(stores: ReadingDep) -> PreferencesOut:
     layer = Layer(Scope.EVERYWHERE, stores.preferences.chosen(Scope.EVERYWHERE))
     return PreferencesOut.model_validate(resolve([layer]))
 
 
 @router.get("/books/{book_id}/preferences")
-def for_book(book_id: UUID, stores: StoresDep) -> PreferencesOut:
+def for_book(book_id: UUID, stores: ReadingDep) -> PreferencesOut:
     """The choices that apply to this book, and the scope each one comes from."""
     layers = stores.preferences.layers_for_book(book_id)
     return PreferencesOut.model_validate(resolve(layers))

@@ -1,4 +1,4 @@
-"""Natural voices and translation, made by the `engine` container.
+"""Natural voices and translation, made by the `engine` program.
 
 Everything here is optional. When the engine is off, the rest of the application never notices.
 """
@@ -15,8 +15,15 @@ _BATCH = 200
 
 
 class Engine:
-    def __init__(self, url: str | None) -> None:
-        self._http = httpx.Client(base_url=url, timeout=_TIMEOUT) if url else None
+    def __init__(self, url: str | None, key: str = "") -> None:
+        """`key` is the word the engine expects, when it runs outside Docker."""
+        headers = {"X-Engine-Key": key}
+        # It is on this PC, so no proxy of the PC has a say.
+        self._http = (
+            httpx.Client(base_url=url, headers=headers, timeout=_TIMEOUT, trust_env=False)
+            if url
+            else None
+        )
 
     def packs(self) -> list[dict[str, Any]] | None:
         """None when the engine is not running."""

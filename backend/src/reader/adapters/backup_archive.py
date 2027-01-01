@@ -20,9 +20,12 @@ from typing import IO, Any, BinaryIO, cast
 from uuid import UUID
 
 from reader.domain.backup import Manifest, UnreadableBackup
+from reader.domain.books import BookFormat
 
 _KIND = "local-reader-backup"
-_BOOK_FILE = re.compile(r"book\.(?:epub|pdf|txt)|images/[a-z0-9]{1,64}\.(?:jpg|png|gif|webp)")
+_BOOK_FILE = re.compile(
+    rf"book\.(?:{'|'.join(BookFormat)})|images/[a-z0-9]{{1,64}}\.(?:jpg|png|gif|webp)"
+)
 _DAMAGED = (zipfile.BadZipFile, zlib.error, EOFError, UnicodeDecodeError, NotImplementedError)
 
 

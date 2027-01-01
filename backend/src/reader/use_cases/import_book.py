@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import Protocol
 from uuid import UUID, uuid4
 
-from reader.domain.books import Asset, BookFormat, ParsedBook
+from reader.domain.books import Asset, BookFormat, ParsedBook, format_of
 from reader.domain.errors import UnsupportedBook
+from reader.domain.library import Space
 
 type Parser = Callable[[Path, BookFormat, str], ParsedBook]
 
@@ -16,7 +17,13 @@ type Parser = Callable[[Path, BookFormat, str], ParsedBook]
 class Catalog(Protocol):
     def find_by_digest(self, digest: str) -> UUID | None: ...
     def add(
-        self, book_id: UUID, book: ParsedBook, book_format: BookFormat, file_name: str, digest: str
+        self,
+        book_id: UUID,
+        book: ParsedBook,
+        book_format: BookFormat,
+        file_name: str,
+        digest: str,
+        space: Space,
     ) -> None: ...
 
 
@@ -35,6 +42,7 @@ class Files(Protocol):
 def import_book(
     source: Path,
     file_name: str,
+    space: Space,
     parse: Parser,
     files: Files,
     transaction: Callable[[], AbstractContextManager[CatalogTransaction]],
@@ -54,7 +62,7 @@ def import_book(
     files.keep(book_id, source, book_format, book.assets)
     try:
         with transaction() as library:
-            library.books.add(book_id, book, book_format, file_name, digest)
+            library.books.add(book_id, book, book_format, file_name, digest, space)
     except BaseException:
         files.forget(book_id)
         raise
@@ -62,7 +70,14 @@ def import_book(
 
 
 def _format_of(file_name: str) -> BookFormat:
+    ending = Path(file_name).suffix
     try:
-        return BookFormat(Path(file_name).suffix.lower().lstrip("."))
+        return format_of(ending)
     except ValueError as error:
-        raise UnsupportedBook("Local Reader opens EPUB, PDF and TXT files.") from error
+        if ending.lower() == ".doc":
+            raise UnsupportedBook(
+                "This is an old Word file. Open it in Word and save it as .docx, then add that one."
+            ) from error
+        raise UnsupportedBook(
+            "Local Reader opens EPUB, PDF, Word (.docx), Markdown, HTML and text files."
+        ) from error

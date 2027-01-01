@@ -10,3 +10,4 @@
 docs
 *.md
 frontend/public/pdf
+**/.runtime

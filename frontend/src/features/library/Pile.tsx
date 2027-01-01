@@ -15,13 +15,6 @@ interface Props {
 const STITCHES = 26;
 
 export function Pile({ books, onDetails }: Props) {
-  if (books.length === 0) {
-    return (
-      <p className={styles.empty}>
-        No book on this shelf yet. Open a book's card to place it here.
-      </p>
-    );
-  }
   return (
     <ul className={styles.pile}>
       {books.map((book, index) => (

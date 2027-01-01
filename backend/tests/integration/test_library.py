@@ -53,7 +53,7 @@ def test_removing_a_book_removes_everything(client, ferry):
 def test_unknown_files_are_refused_with_a_reason(client):
     reply = client.post("/api/books", files={"file": ("virus.exe", b"MZ")})
     assert reply.status_code == 415
-    assert "EPUB, PDF and TXT" in reply.json()["detail"]
+    assert "EPUB, PDF, Word (.docx), Markdown, HTML and text" in reply.json()["detail"]
 
 
 def test_other_websites_cannot_reach_the_library(client):

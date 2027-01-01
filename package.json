@@ -4,17 +4,25 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "docker compose up -d --build --wait",
-    "stop": "docker compose -f compose.yaml -f compose.dev.yaml stop",
+    "start": "node scripts/start.mjs",
+    "stop": "node scripts/stop.mjs",
+    "docker": "docker compose up -d --build --wait --remove-orphans",
+    "docker:stop": "docker compose down --remove-orphans",
+    "languages": "node scripts/languages.mjs",
     "agents": "node scripts/agents.mjs",
-    "dev": "npm run dev:api && npm --prefix frontend run dev",
-    "dev:api": "docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait db engine api",
-    "contracts": "docker compose -f compose.yaml -f compose.dev.yaml --profile checks build -q checks && docker compose -f compose.yaml -f compose.dev.yaml --profile checks run --rm --no-deps -T checks python -m reader.contracts > frontend/node_modules/.openapi.json && npx --yes -p typescript@5 -p openapi-typescript@7 openapi-typescript frontend/node_modules/.openapi.json -o frontend/src/api/schema.d.ts",
+    "dev": "node scripts/dev.mjs",
+    "contracts": "node scripts/python.mjs reader -m reader.contracts > frontend/node_modules/.openapi.json && npx --yes -p typescript@5 -p openapi-typescript@7 openapi-typescript frontend/node_modules/.openapi.json -o frontend/src/api/schema.d.ts",
+    "packages": "node scripts/packages.mjs",
     "test": "npm run test:interface && npm run test:api && npm run test:engine && npm run test:scripts",
     "test:interface": "npm --prefix frontend test",
-    "test:api": "docker compose -f compose.yaml -f compose.dev.yaml run --rm --build checks",
-    "test:engine": "docker compose -f compose.yaml -f compose.dev.yaml run --rm --build engine-checks",
+    "test:api": "node scripts/python.mjs reader -m pytest -q -p no:cacheprovider",
+    "test:engine": "node scripts/python.mjs engine -m pytest -q -p no:cacheprovider",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
-    "check": "npm --prefix frontend run types && docker compose -f compose.yaml -f compose.dev.yaml run --rm --build checks sh -c \"ruff check --no-cache . && ruff format --check --no-cache . && mypy --cache-dir=/tmp/mypy\" && docker compose -f compose.yaml -f compose.dev.yaml run --rm --build engine-checks sh -c \"ruff check --no-cache . && ruff format --check --no-cache . && mypy --cache-dir=/tmp/mypy\""
+    "check": "npm --prefix frontend run types && npm run check:api && npm run check:engine",
+    "check:api": "node scripts/python.mjs reader -m ruff check . && node scripts/python.mjs reader -m ruff format --check . && node scripts/python.mjs reader -m mypy",
+    "check:engine": "node scripts/python.mjs engine -m ruff check . && node scripts/python.mjs engine -m ruff format --check . && node scripts/python.mjs engine -m mypy"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

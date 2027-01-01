@@ -22,7 +22,6 @@ type FileEntry = tuple[str, BinaryIO]  # a name inside the folder of the book, a
 
 
 class Records(Protocol):
-    def freeze(self) -> None: ...
     def lines(self, section: str) -> Iterator[str]: ...
     def add(self, section: str, entries: Iterable[Entry]) -> None: ...
     def book_digests(self) -> dict[str, str]: ...
@@ -57,8 +56,8 @@ type Transaction = Callable[[], AbstractContextManager[RecordsTransaction]]
 
 
 def back_up(archive: ArchiveWriter, files: Files, transaction: Transaction) -> None:
+    """`transaction` only has to read, and every section shows the same instant."""
     with transaction() as library:
-        library.backup.freeze()  # every section shows the same instant
         book_ids = [UUID(book_id) for book_id in library.backup.book_digests()]
         archive.write_manifest(Manifest(VERSION, datetime.now(UTC), len(book_ids)))
         for section in SECTIONS:

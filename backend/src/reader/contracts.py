@@ -7,6 +7,5 @@ from reader.main import create_app
 from reader.settings import Settings
 
 if __name__ == "__main__":
-    nowhere = Path("/nowhere")
-    app = create_app(Settings("", nowhere, nowhere, None, ("localhost",)))
+    app = create_app(Settings(Path("library"), None, ("localhost",)))
     print(json.dumps(app.openapi()))

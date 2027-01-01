@@ -13,6 +13,8 @@ const PANELS: { name: PanelName; label: string; key: string }[] = [
 ];
 
 interface Props {
+  /** Where the way out leads: Books or Documents. */
+  home: string;
   title: string;
   chapter: string;
   /** From 0 to 1. */
@@ -22,11 +24,11 @@ interface Props {
   onLeave(): void;
 }
 
-export function TopBar({ title, chapter, share, open, onToggle, onLeave }: Props) {
+export function TopBar({ home, title, chapter, share, open, onToggle, onLeave }: Props) {
   return (
     <header className={styles.bar}>
       <Button look="plain" onClick={onLeave}>
-        Library
+        {home}
       </Button>
       <div className={styles.where}>
         <h1>{title}</h1>

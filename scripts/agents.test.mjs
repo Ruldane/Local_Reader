@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { AGENTS, cleaned, lastLine, portIn, taskFor } from "./agents.mjs";
+import { AGENTS, lastLine, taskFor } from "./agents.mjs";
+import { cleaned } from "./programs.mjs";
 
 test("Claude Code gets the tools of Local Reader and no other", () => {
   const folder = mkdtempSync(join(tmpdir(), "agents-test-"));
@@ -11,6 +12,7 @@ test("Claude Code gets the tools of Local Reader and no other", () => {
     const words = AGENTS["claude-code"].arguments("http://127.0.0.1:4400", folder);
     assert.equal(words[words.indexOf("--tools") + 1], "");
     assert.equal(words[words.indexOf("--allowedTools") + 1], "mcp__local_reader");
+    assert.equal(words[words.indexOf("--model") + 1], "sonnet");
     assert.ok(words.includes("--strict-mcp-config"));
     const settings = JSON.parse(readFileSync(join(folder, "mcp.json"), "utf8"));
     assert.equal(settings.mcpServers.local_reader.url, "http://127.0.0.1:4400/mcp");
@@ -37,12 +39,6 @@ test("an agent never inherits a conversation, or a key that would send a bill", 
     OPENAI_API_KEY: "b",
   });
   assert.deepEqual(kept, { PATH: "p" });
-});
-
-test("the helper finds the port the app was given", () => {
-  assert.equal(portIn(""), "4400");
-  assert.equal(portIn("ANTHROPIC_API_KEY=x\nREADER_PORT=4500\n"), "4500");
-  assert.equal(portIn("# READER_PORT=4500"), "4400");
 });
 
 test("the last thing said is the useful one", () => {

@@ -3,11 +3,6 @@
   border-bottom: 14px solid var(--board-deep);
 }
 
-.empty {
-  padding: 2rem 0 3rem;
-  color: var(--quiet);
-}
-
 .book {
   position: relative;
   width: var(--width);

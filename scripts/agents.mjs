@@ -1,15 +1,19 @@
 /**
- * `npm run agents`: starts Claude Code or Codex on this PC each time Local Reader asks for one.
+ * Starts Claude Code or Codex on this PC each time Local Reader asks for one.
  *
- * The app runs inside Docker and cannot start a program of this PC. This helper can. It asks
- * the app every second whether a summary or a chapter is waiting for an agent, starts the agent
- * with one task and only the tools of Local Reader, and waits for it to finish.
+ * It asks the app every second whether a summary or a chapter is waiting for an agent, starts the
+ * agent with one task and only the tools of Local Reader, and waits for it to finish.
+ *
+ * `npm start` runs it by itself. An app inside Docker cannot start a program of this PC, so there
+ * it needs a terminal of its own: `npm run agents`.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { appAddress } from "./app.mjs";
+import { cleaned, stopTree } from "./programs.mjs";
 
 const EVERY = 1_000;
 const LONGEST = 20 * 60_000;
@@ -34,7 +38,7 @@ export const AGENTS = {
       writeFileSync(file, JSON.stringify({ mcpServers: { [SERVER]: server } }));
       return [
         "--print",
-        ...["--model", "opus"],
+        ...["--model", "sonnet"],
         ...["--mcp-config", file, "--strict-mcp-config"],
         ...["--tools", "", "--allowedTools", `mcp__${SERVER}`],
         ...["--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"],
@@ -61,7 +65,10 @@ const IS_WINDOWS = process.platform === "win32";
 const quoted = (word) => (IS_WINDOWS && (word === "" || /\s/.test(word)) ? `"${word}"` : word);
 
 const isInstalled = ({ program }) =>
-  spawnSync(program, ["--version"], { shell: IS_WINDOWS, stdio: "ignore" }).status === 0;
+  spawnSync(program, ["--version"], { shell: IS_WINDOWS, stdio: "ignore", windowsHide: true })
+    .status === 0;
+
+let atWork = null;
 
 function run(agent, request, address) {
   const folder = mkdtempSync(join(tmpdir(), "local-reader-"));
@@ -71,35 +78,25 @@ function run(agent, request, address) {
     const child = spawn(agent.program, words, {
       cwd: folder,
       shell: IS_WINDOWS,
+      windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
       env: cleaned(process.env),
     });
+    atWork = child;
     let said = "";
     for (const stream of [child.stdout, child.stderr]) {
       stream.on("data", (data) => (said = (said + data).slice(-2_000)));
     }
-    const timer = setTimeout(() => stop(child), LONGEST);
+    const timer = setTimeout(() => stopTree(child), LONGEST);
     child.on("error", (error) => (said += error.message));
     child.on("close", (code) => {
       clearTimeout(timer);
+      atWork = null;
       rmSync(folder, { recursive: true, force: true });
       resolve({ code, said: said.trim() });
     });
     child.stdin.end(taskFor(request));
   });
-}
-
-/**
- * Started from inside an agent, the new one would believe it belongs to that conversation.
- * And with a key in sight it would send a bill, when the app promised the subscription.
- */
-const KEPT_BACK = /^(CLAUDECODE$|CLAUDE_CODE_(?!OAUTH_TOKEN|GIT_BASH_PATH)|ANTHROPIC_|OPENAI_|CODEX_API_KEY$)/i;
-export const cleaned = (variables) =>
-  Object.fromEntries(Object.entries(variables).filter(([name]) => !KEPT_BACK.test(name)));
-
-function stop(child) {
-  if (IS_WINDOWS) spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
-  else child.kill();
 }
 
 async function post(address, path, body) {
@@ -112,23 +109,20 @@ async function post(address, path, body) {
   return reply.status === 204 ? null : reply.json();
 }
 
-const settingsFile = () => {
-  const file = new URL("../.env", import.meta.url);
-  return existsSync(file) ? readFileSync(file, "utf8") : "";
-};
-
-/** Only the port is read from `.env`. The keys next to it are none of this program's business. */
-export const portIn = (text) => text.match(/^\s*READER_PORT\s*=\s*["']?(\d+)/m)?.[1] ?? "4400";
-
 async function main() {
-  const address = `http://127.0.0.1:${process.env.READER_PORT ?? portIn(settingsFile())}`;
+  const address = appAddress();
+  if (process.argv.includes("--until-closed"))
+    process.stdin.resume().on("end", () => {
+      if (atWork) stopTree(atWork);
+      process.exit();
+    });
   const agents = Object.keys(AGENTS).filter((id) => isInstalled(AGENTS[id]));
   if (!agents.length) {
     console.error("Neither Claude Code nor Codex was found on this PC. Install one of them first.");
     process.exit(1);
   }
   console.log(`Ready for ${agents.map((id) => AGENTS[id].name).join(" and ")}, at ${address}.`);
-  console.log("Leave this window open. Ctrl+C stops it.");
+  if (process.stdin.isTTY) console.log("Leave this window open. Ctrl+C stops it.");
   const stillHere = () => post(address, "/helper/hello", { agents }).catch(() => {});
   let isNew = true;
   let wasLost = false;

@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+from reader.adapters.documents.decoding import decode_text
 from reader.domain.books import Block, BlockKind, ParsedBook
 from reader.domain.chapters import split_chapters
 from reader.domain.errors import UnsupportedBook
@@ -20,7 +21,7 @@ _LANGUAGE_NAMES = {"english": "en", "french": "fr", "german": "de", "spanish": "
 
 
 def parse_plain_text(path: Path, fallback_title: str) -> ParsedBook:
-    text = _decode(path.read_bytes()).replace("\r\n", "\n").replace("\r", "\n")
+    text = decode_text(path.read_bytes())
     fields, body = _take_header(text)
     blocks = [_to_block(chunk) for chunk in re.split(r"\n\s*\n", body) if chunk.strip()]
     if not blocks:
@@ -37,17 +38,6 @@ def parse_plain_text(path: Path, fallback_title: str) -> ParsedBook:
         language=language,
         chapters=tuple(split_chapters(blocks, starts)),
     )
-
-
-def _decode(content: bytes) -> str:
-    if b"\x00" in content[:1_000] and not content.startswith((b"\xff\xfe", b"\xfe\xff")):
-        raise UnsupportedBook("This does not look like a text file.")
-    if content.startswith((b"\xff\xfe", b"\xfe\xff")):
-        return content.decode("utf-16", errors="replace").replace("\x00", "")
-    try:
-        return content.decode("utf-8-sig").replace("\x00", "")
-    except UnicodeDecodeError:
-        return content.decode("cp1252", errors="replace").replace("\x00", "")
 
 
 def _take_header(text: str) -> tuple[dict[str, str], str]:

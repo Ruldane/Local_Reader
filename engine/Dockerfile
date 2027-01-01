@@ -5,13 +5,6 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Tests and checks. Built only by `npm test` and `npm run check`.
-FROM packages AS checks
-ENV UV_COMPILE_BYTECODE=0
-RUN uv sync --frozen --no-install-project
-ENV PYTHONPATH=/app/src PATH=/app/.venv/bin:$PATH
-COPY . ./
-
 # What runs. No model is inside: the reader installs them from the settings.
 FROM python:3.13-slim-trixie AS engine
 RUN useradd --create-home --uid 10001 engine && mkdir -p /data/packs && chown engine /data/packs

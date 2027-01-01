@@ -1,6 +1,7 @@
 """Close the reading session and write its note."""
 
 from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from datetime import date
 from uuid import UUID
@@ -9,7 +10,7 @@ from reader.domain.anchors import Anchor, Span, intersection, merge_spans, slice
 from reader.domain.books import BlockKind
 from reader.domain.errors import InvalidRequest
 from reader.domain.key_sentences import pick_key_sentences
-from reader.domain.library import BookRecord, ChapterRecord, NoteRecord
+from reader.domain.library import BookRecord, ChapterRecord, NoteRecord, SessionRecord
 from reader.domain.progress import CursorKind
 from reader.domain.session_note import (
     CoveredSection,
@@ -25,10 +26,30 @@ from reader.use_cases.ports import Library
 type ToEnglish = Callable[[Sequence[str]], list[str]]
 
 
+type Transaction = Callable[[], AbstractContextManager[Library]]
+
+
 def finish_session(
-    library: Library, book_id: UUID, day: date, to_english: ToEnglish | None = None
+    transaction: Transaction, book_id: UUID, day: date, to_english: ToEnglish | None = None
 ) -> NoteRecord:
     """`to_english` translates from the language of the book. Notes work without it."""
+    with transaction() as library:
+        session, content = _what_was_read(library, book_id, day)
+    # Translating can take seconds, so it happens outside any transaction.
+    if to_english and content.language != "en":
+        content = _translated(content, to_english)
+    with transaction() as library:
+        now_open = library.sessions.open_session(book_id)
+        if now_open is None or now_open.id != session.id:
+            raise InvalidRequest("This session is already finished. Its note is in the list.")
+        note = library.sessions.add_note(
+            book_id, session.id, note_title(content), note_file_name(content), write_note(content)
+        )
+        library.sessions.finish(session.id)
+        return note
+
+
+def _what_was_read(library: Library, book_id: UUID, day: date) -> tuple[SessionRecord, NoteContent]:
     book = library.books.get(book_id)
     session = library.sessions.open_session(book_id)
     passages = library.sessions.passages(session.id) if session else []
@@ -53,13 +74,7 @@ def finish_session(
         ],
         resume_at=_resume_line(library, book, chapters),
     )
-    if to_english and book.language != "en":
-        content = _translated(content, to_english)
-    note = library.sessions.add_note(
-        book_id, session.id, note_title(content), note_file_name(content), write_note(content)
-    )
-    library.sessions.finish(session.id)
-    return note
+    return session, content
 
 
 def _translated(content: NoteContent, to_english: ToEnglish) -> NoteContent:

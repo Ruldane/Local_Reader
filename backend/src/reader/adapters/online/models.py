@@ -3,9 +3,7 @@
 from dataclasses import dataclass, field
 
 from reader.adapters.guides import read_guide
-from reader.adapters.online.anthropic_api import ask_anthropic
 from reader.adapters.online.failures import Effort
-from reader.adapters.online.openai_api import ask_openai
 from reader.adapters.online.shapes import Shape, SummaryShape, TranslationShape
 from reader.domain.errors import WritingFailed
 from reader.domain.summary import Summary
@@ -45,8 +43,12 @@ class Models:
     def _ask[T: Shape](
         self, writer: Writer, guide: str, content: str, shape: type[T], effort: Effort
     ) -> tuple[T, float]:
-        ask = ask_anthropic if writer.service is Service.ANTHROPIC else ask_openai
         key = self._keys.get(writer.service)
+        # Imported only when used: they take seconds to load, and most libraries never need them.
+        if writer.service is Service.ANTHROPIC:
+            from reader.adapters.online.anthropic_api import ask_anthropic as ask
+        else:
+            from reader.adapters.online.openai_api import ask_openai as ask
         answer, tokens_in, tokens_out = ask(
             key, writer.id, read_guide(guide), content, shape, effort
         )

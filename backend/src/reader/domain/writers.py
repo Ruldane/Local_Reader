@@ -41,9 +41,10 @@ WRITERS = {
         Writer(LOCAL, "This PC", Service.THIS_PC),
         Writer("claude-code", "Claude Code", Service.AGENT),
         Writer("codex", "Codex", Service.AGENT),
-        Writer("claude-opus-5-6", "Claude Opus 5.6", Service.ANTHROPIC, 4, 20),
+        # Sonnet first: the app proposes the first one, and it costs half of Opus.
         Writer("claude-sonnet-5-6", "Claude Sonnet 5.6", Service.ANTHROPIC, 2, 10),
         Writer("claude-haiku-5-5", "Claude Haiku 5.5", Service.ANTHROPIC, 0.10, 0.50),
+        Writer("claude-opus-5-6", "Claude Opus 5.6", Service.ANTHROPIC, 4, 20),
         Writer("gpt-6.3-astra", "GPT 6.3 Astra", Service.OPENAI, 8, 40),
         Writer("gpt-6.2-sol", "GPT 6.2 Sol", Service.OPENAI, 2, 10),
         Writer("gpt-6-luna", "GPT 6 Luna", Service.OPENAI, 0.10, 0.50),

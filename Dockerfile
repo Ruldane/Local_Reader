@@ -13,22 +13,12 @@ WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Tests and checks. Built only by `npm test` and `npm run check`.
-FROM packages AS checks
-ENV UV_COMPILE_BYTECODE=0
-RUN uv sync --frozen --no-install-project
-ENV PYTHONPATH=/app/src PATH=/app/.venv/bin:$PATH
-COPY backend/ ./
-# A new volume takes the owner of this folder, and the finished image writes as user 10001.
-RUN mkdir -p /data/library && chown 10001 /data/library
-
 # What runs
 FROM python:3.13-slim-trixie AS reader
 RUN useradd --create-home --uid 10001 reader && mkdir -p /data/library && chown reader /data/library
 WORKDIR /app
 COPY --from=packages /app/.venv ./.venv
 COPY backend/src ./src
-COPY backend/migrations ./migrations
 COPY --from=interface /interface/dist ./site
 ENV PATH=/app/.venv/bin:$PATH PYTHONPATH=/app/src PYTHONUNBUFFERED=1 READER_SITE=/app/site
 USER reader

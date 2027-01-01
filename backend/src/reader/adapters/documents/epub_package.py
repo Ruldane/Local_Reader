@@ -4,16 +4,11 @@ import posixpath
 import zipfile
 from dataclasses import dataclass
 from urllib.parse import unquote
-from xml.etree.ElementTree import Element, ParseError
+from xml.etree.ElementTree import Element
 
-from defusedxml import DefusedXmlException
-from defusedxml.ElementTree import fromstring
-
+from reader.adapters.documents.archive import BookArchive
 from reader.domain.errors import UnsupportedBook
 
-_LARGEST_ENTRY = 60 * 1024 * 1024
-_LARGEST_ARCHIVE = 600 * 1024 * 1024
-_MOST_ENTRIES = 20_000
 _DC = "{http://purl.org/dc/elements/1.1/}"
 
 
@@ -34,36 +29,11 @@ class Package:
     cover: str | None
 
 
-class EpubArchive:
-    """Bounded, read only access to the files inside an EPUB."""
-
+class EpubArchive(BookArchive):
     def __init__(self, archive: zipfile.ZipFile) -> None:
-        self._archive = archive
-        entries = archive.infolist()
-        if len(entries) > _MOST_ENTRIES or sum(e.file_size for e in entries) > _LARGEST_ARCHIVE:
-            raise UnsupportedBook("This EPUB is too large to open safely.")
-        self._names = {e.filename for e in entries}
+        super().__init__(archive, "EPUB")
         if self._is_protected():
             raise UnsupportedBook("This book is protected, so Local Reader cannot open it.")
-
-    def __contains__(self, name: str) -> bool:
-        return name in self._names
-
-    def read(self, name: str) -> bytes:
-        try:
-            info = self._archive.getinfo(name)
-            if info.file_size > _LARGEST_ENTRY:
-                raise UnsupportedBook("This EPUB holds a file that is too large to open safely.")
-            return self._archive.read(info)
-        except (KeyError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
-            raise UnsupportedBook("This EPUB is damaged: a file inside is unreadable.") from error
-
-    def read_xml(self, name: str) -> Element:
-        try:
-            root: Element = fromstring(self.read(name), forbid_dtd=False)
-            return root
-        except (ParseError, DefusedXmlException) as error:
-            raise UnsupportedBook("This EPUB is damaged: its index is unreadable.") from error
 
     def _is_protected(self) -> bool:
         if "META-INF/rights.xml" in self._names:

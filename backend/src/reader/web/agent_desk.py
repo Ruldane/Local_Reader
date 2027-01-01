@@ -1,4 +1,4 @@
-"""Where the helper on the PC signs in. The app cannot start a program outside Docker, it can."""
+"""Where the helper signs in. It starts Claude Code or Codex, which the web server never does."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field

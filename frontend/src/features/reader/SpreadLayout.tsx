@@ -60,7 +60,8 @@ function Pages(props: PagesProps) {
 
   /** Count the pages again and stay on the same words. */
   const settle = useCallback(() => {
-    const root = columns.current!;
+    const root = columns.current;
+    if (!root) return; // the book is being closed
     const size = step();
     const count = Math.max(1, Math.ceil((root.scrollWidth + gapOf(root)) / size - 0.01));
     setPageCount(count);
