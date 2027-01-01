@@ -11,6 +11,7 @@ test("Claude Code gets the tools of Local Reader and no other", () => {
     const words = AGENTS["claude-code"].arguments("http://127.0.0.1:4400", folder);
     assert.equal(words[words.indexOf("--tools") + 1], "");
     assert.equal(words[words.indexOf("--allowedTools") + 1], "mcp__local_reader");
+    assert.equal(words[words.indexOf("--model") + 1], "sonnet");
     assert.ok(words.includes("--strict-mcp-config"));
     const settings = JSON.parse(readFileSync(join(folder, "mcp.json"), "utf8"));
     assert.equal(settings.mcpServers.local_reader.url, "http://127.0.0.1:4400/mcp");

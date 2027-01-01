@@ -35,7 +35,7 @@ export const AGENTS = {
       writeFileSync(file, JSON.stringify({ mcpServers: { [SERVER]: server } }));
       return [
         "--print",
-        ...["--model", "opus"],
+        ...["--model", "sonnet"],
         ...["--mcp-config", file, "--strict-mcp-config"],
         ...["--tools", "", "--allowedTools", `mcp__${SERVER}`],
         ...["--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"],
