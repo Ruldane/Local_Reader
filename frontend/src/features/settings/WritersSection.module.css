@@ -33,3 +33,8 @@
   color: var(--quiet);
   font-size: 0.9375rem;
 }
+
+.state {
+  margin: 0;
+  font-weight: 560;
+}

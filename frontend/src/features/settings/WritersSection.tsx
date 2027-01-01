@@ -1,12 +1,11 @@
 /** The options menu: who writes summaries and who translates. This PC, a key, or an agent. */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Writer, WriterChoice, WriterOptions } from "../../api/types";
-import { chooseWriters } from "../../api/writing";
 import { price, type Way, wayOf } from "../../core/writers";
 import { Button, inputClass, Problem } from "../../design/controls";
 import { useOptions } from "../writing/useOptions";
 import { Section } from "./Section";
+import { useChooseWriter } from "./useChooseWriter";
 import styles from "./WritersSection.module.css";
 
 type Task = keyof WriterChoice;
@@ -34,23 +33,11 @@ export function WritersSection() {
 
 function TaskChoice(props: { task: Task; label: string; options: WriterOptions }) {
   const { task, label, options } = props;
-  const queries = useQueryClient();
   const chosen = options.writers.find((writer) => writer.id === options[task])!;
   const [shown, setShown] = useState<Way | null>(null);
   const way = shown ?? wayOf(chosen);
   const offered = options.writers.filter((writer) => wayOf(writer) === way);
-  const choosing = useMutation({
-    mutationFn: (id: string) =>
-      chooseWriters({
-        translate_with: options.translate_with,
-        summarize_with: options.summarize_with,
-        [task]: id,
-      }),
-    onSuccess: (saved) => {
-      queries.setQueryData(["options"], saved);
-      setShown(null);
-    },
-  });
+  const choosing = useChooseWriter(task, () => setShown(null));
   const show = (next: Way) => {
     setShown(next);
     const candidates = options.writers.filter((writer) => wayOf(writer) === next);
@@ -76,6 +63,13 @@ function TaskChoice(props: { task: Task; label: string; options: WriterOptions }
           </Button>
         ))}
       </div>
+      <p role="status" className={styles.state}>
+        {choosing.isPending
+          ? "Saving"
+          : wayOf(chosen) === way
+            ? `${choosing.isSuccess ? "Saved" : "In use"}: ${chosen.name}`
+            : `Not saved: ${way === "key" ? "no key on this PC yet" : "choose one below"}. Still in use: ${chosen.name}`}
+      </p>
       {way === "this_pc" && <p className={styles.explain}>{LOCAL[task]}</p>}
       {way !== "this_pc" && offered.some((writer) => writer.is_ready || way === "agent") && (
         <select
