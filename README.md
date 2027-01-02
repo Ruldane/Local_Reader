@@ -113,9 +113,9 @@ Google Docs are not files, so save one as Word or PDF first.
 
 **Find.** Search one book, all your books, or all your documents. Results show the sentence, the chapter and the book, and open on the right page.
 
-**Keep a trace.** Finish a session and get a note: what you read, key sentences, your highlights, and where to resume. Choose a folder of your Obsidian vault once, and each note lands there by itself. To leave out what you read or heard before, press **Reset the session**: the next note starts from there, and nothing is erased.
+**Keep a trace.** Finish a session and get a note: key sentences from the pages you read, and your highlights. Choose a folder of your Obsidian vault once, and each note lands there by itself. To leave out what you read or heard before, press **Reset the session**: the next note starts from there, and nothing is erased.
 
-**A whole chapter, whenever you want.** The Session panel knows which chapter you are in, even when the book cuts it into a dozen sections, and **Summarize all of it** makes a note on the complete chapter. Each part of the summary says when it is about pages you have not read yet. If you meant only the section, or the whole part, choose it in the list.
+**A whole chapter, whenever you want.** The Session panel knows which chapter you are in, even when the book cuts it into a dozen sections, and **Summarize all of it** makes a note on the complete chapter. The panel says how much of it you have read before you ask. If you meant only the section, or the whole part, choose it in the list.
 
 **Remember what you read.** Ask for a real summary of the pages of that session, even when it starts and stops in the middle of a chapter. It says what happened or what was explained, what stays open, and asks you two or three questions to check yourself.
 
@@ -128,11 +128,6 @@ Google Docs are not files, so save one as Word or PDF first.
 
 ```markdown
 # The Last Ferry, reading session 1
-
-## What was read
-
-* **Chapter 1. The Ticket Window**, all of it
-* **Chapter 2. The Harbor Log**, all of it
 
 ## Key sentences
 
@@ -152,11 +147,6 @@ Taken word for word from the book, chosen by word frequency. No AI was used.
 > Chapter 2. The Harbor Log
 
 **My note.** He checked forty books to find this.
-
-## Where to resume
-
-Eyes: Chapter 2. The Harbor Log, 19% of the book. Voice: Chapter 2. The Harbor Log,
-22% of the book.
 ```
 
 Shortened here. The real file also has Obsidian properties at the top.

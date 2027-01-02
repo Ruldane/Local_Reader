@@ -56,9 +56,9 @@ def test_its_note_covers_all_of_it_and_starts_a_new_session(client, book):
     note = reply.json()
     assert note["is_whole_chapter"]
     assert note["title"] == "The Salt Book: 1. Salt"
-    assert "What this note covers" in note["markdown"]
-    assert "**Uses**, not read yet" in note["markdown"]
-    assert "2. Water**" not in note["markdown"]
+    assert "## Key sentences" in note["markdown"]
+    assert "2. Water" not in note["markdown"]
+    assert "not read" not in note["markdown"]
     assert client.get(f"/api/books/{book}/session").json()["number"] is None
 
     text = client.get(f"/api/notes/{note['id']}/material").json()["text"]

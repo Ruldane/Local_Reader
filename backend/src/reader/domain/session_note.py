@@ -10,7 +10,6 @@ from datetime import date
 @dataclass(frozen=True)
 class CoveredSection:
     chapter: str
-    where: str  # for example "pages 12 to 19" or "0% to 40%"
     key_sentences: tuple[str, ...]
 
 
@@ -31,7 +30,6 @@ class NoteContent:
     minutes: int
     sections: Sequence[CoveredSection]
     highlights: Sequence[KeptPassage]
-    resume_at: str
     whole_chapter: str = ""  # its title, when the note is about all of it
     is_translated: bool = False  # the key sentences are in English, whatever the book is in
 
@@ -68,10 +66,9 @@ def _safe(title: str) -> str:
 def write_note(content: NoteContent) -> str:
     parts = [_front_matter(content), f"# {plain(note_title(content))}"]
     if content.sections:  # a note can also hold nothing but chosen passages
-        parts += [_covered(content), _key_sentences(content)]
+        parts.append(_key_sentences(content))
     if content.highlights:
         parts.append(_highlights(content))
-    parts.append(f"## Where to resume\n\n{plain(content.resume_at)}")
     return "\n\n".join(parts) + "\n"
 
 
@@ -91,17 +88,12 @@ def _front_matter(content: NoteContent) -> str:
     return "\n".join(["---", *lines, "---"])
 
 
-def _covered(content: NoteContent) -> str:
-    lines = [f"* **{plain(s.chapter)}**, {s.where}" for s in content.sections]
-    title = "## What this note covers" if content.whole_chapter else "## What was read"
-    return f"{title}\n\n" + "\n".join(lines)
-
-
 def _key_sentences(content: NoteContent) -> str:
     title = "## Key sentences"
+    read = f"*{plain(', '.join(s.chapter for s in content.sections))}*"
     if content.language != "en" and not content.is_translated:
         return (
-            f"{title}\n\nNot included. Notes are written in English, this book is not, "
+            f"{title}\n\n{read}\n\nNot included. Notes are written in English, this book is not, "
             "and its translation is not installed."
         )
     blocks = [
@@ -110,7 +102,7 @@ def _key_sentences(content: NoteContent) -> str:
         if s.key_sentences
     ]
     if not blocks:
-        return f"{title}\n\nThe passages read were too short to extract any."
+        return f"{title}\n\n{read}\n\nThe passages read were too short to extract any."
     intro = "Taken word for word from the book, chosen by word frequency. No AI was used."
     if content.is_translated:
         intro = (

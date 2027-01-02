@@ -19,9 +19,8 @@ def content(**changes) -> NoteContent:
         "session_number": 2,
         "day": date(2027, 1, 1),
         "minutes": 38,
-        "sections": [CoveredSection("Dusk", "pages 42 to 49", ("The clerk remembers.",))],
+        "sections": [CoveredSection("Dusk", ("The clerk remembers.",))],
         "highlights": [KeptPassage("Dusk", "See [[secret]] <b>now</b>", "Ask why")],
-        "resume_at": "Eyes: Dusk, 12% of the book.",
     }
     return NoteContent(**{**values, **changes})
 
@@ -55,9 +54,10 @@ def test_pages_that_were_skipped_are_not_claimed():
     assert describe_pages([7]) == "page 7"
 
 
-def test_a_note_says_what_was_read_and_neutralizes_markup():
+def test_a_note_ends_with_what_the_reader_marked_and_neutralizes_markup():
     note = write_note(content())
-    assert "* **Dusk**, pages 42 to 49" in note
+    assert "### Dusk\n\n* The clerk remembers." in note
+    assert note.endswith("**My note.** Ask why\n")
     assert 'book: "The \\"Last\\" Ferry: a tale"' in note
     assert "[[secret]]" not in note
     assert "**My note.** Ask why" in note
@@ -67,6 +67,7 @@ def test_a_foreign_book_gets_no_untranslated_sentences():
     note = write_note(content(language="fr"))
     assert "The clerk remembers." not in note
     assert "its translation is not installed" in note
+    assert "*Dusk*" in note  # what was read is still named
 
 
 def test_file_names_are_safe_on_windows_and_in_obsidian():
