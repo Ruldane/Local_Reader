@@ -13,6 +13,7 @@ import type {
   Session,
   Span,
   WordRange,
+  Unit,
 } from "./types";
 
 export const readChapter = (book: string, chapter: number) =>
@@ -50,6 +51,12 @@ export const finishSession = (book: string, day: string) =>
   request<Note>("POST", `/books/${book}/session/finish`, { body: { day } });
 /** What was read so far is left out of the next note. Nothing is erased. */
 export const resetSession = (book: string) => request<void>("POST", `/books/${book}/session/reset`);
+/** What can be summarized around a section: itself, its chapter, and the part that holds it. */
+export const readUnits = (book: string, section: number) =>
+  request<Unit[]>("GET", `/books/${book}/chapters/${section}/around`);
+/** A note on a whole chapter, read or not. It ends the session. */
+export const noteChapter = (book: string, opening: number, day: string) =>
+  request<Note>("POST", `/books/${book}/chapters/${opening}/note`, { body: { day } });
 export const listNotes = (book: string) => request<Note[]>("GET", `/books/${book}/notes`);
 
 export const readPreferences = (book?: string) =>

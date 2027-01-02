@@ -32,6 +32,7 @@ class NoteContent:
     sections: Sequence[CoveredSection]
     highlights: Sequence[KeptPassage]
     resume_at: str
+    whole_chapter: str = ""  # its title, when the note is about all of it
     is_translated: bool = False  # the key sentences are in English, whatever the book is in
 
 
@@ -48,13 +49,20 @@ def describe_pages(pages: Iterable[int]) -> str:
 
 
 def note_title(content: NoteContent) -> str:
+    if content.whole_chapter:
+        return f"{content.book_title}: {content.whole_chapter}"
     return f"{content.book_title}, reading session {content.session_number}"
 
 
 def note_file_name(content: NoteContent) -> str:
-    safe_title = re.sub(r'[\\/:*?"<>|#^\[\]]+', " ", content.book_title)
-    safe_title = " ".join(safe_title.split())[:80] or "Book"
-    return f"{content.day.isoformat()} {safe_title} session {content.session_number}.md"
+    name = f"{content.day.isoformat()} {_safe(content.book_title) or 'Book'}"
+    if chapter := _safe(content.whole_chapter):
+        name += f" {chapter}"
+    return f"{name} session {content.session_number}.md"
+
+
+def _safe(title: str) -> str:
+    return " ".join(re.sub(r'[\\/:*?"<>|#^\[\]]+', " ", title).split())[:80]
 
 
 def write_note(content: NoteContent) -> str:
@@ -85,7 +93,8 @@ def _front_matter(content: NoteContent) -> str:
 
 def _covered(content: NoteContent) -> str:
     lines = [f"* **{plain(s.chapter)}**, {s.where}" for s in content.sections]
-    return "## What was read\n\n" + "\n".join(lines)
+    title = "## What this note covers" if content.whole_chapter else "## What was read"
+    return f"{title}\n\n" + "\n".join(lines)
 
 
 def _key_sentences(content: NoteContent) -> str:

@@ -26,6 +26,7 @@ class Services:
     keys: Keys
     desk: AgentDesk
     write_later: Callable[[UUID], None]  # has an online model answer a request, in its turn
+    learn_later: Callable[[], None]  # finds how chapters nest in books that do not say it yet
 
 
 def services(request: Request) -> Services:

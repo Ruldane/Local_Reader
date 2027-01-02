@@ -18,6 +18,8 @@ export type Channel = Schemas["Channel"];
 export type Space = Schemas["Space"];
 export type Shelf = Schemas["ShelfOut"];
 export type Note = Schemas["NoteOut"];
+/** A section, its chapter or the part that holds it, as something to summarize. */
+export type Unit = Schemas["UnitOut"];
 export type Session = Schemas["SessionOut"];
 export type SearchHit = Schemas["SearchHitOut"];
 export type Preferences = Schemas["PreferencesOut"];

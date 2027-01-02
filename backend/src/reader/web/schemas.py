@@ -201,6 +201,18 @@ class SessionOut(Schema):
     kept: list[UUID]  # the highlights that go in the next note
 
 
+class UnitOut(Schema):
+    """Something a reader can have summarized: a section, its chapter, or the part around it."""
+
+    opening: int = Field(description="The number of its first section")
+    title: str
+    sections: int
+    words: int
+    read: float = Field(description="From 0 to 1, by eye or by ear")
+    estimate: float = Field(description="Dollars for its summary by the writer in Settings")
+    is_chapter: bool = Field(description="The one most likely meant by this chapter")
+
+
 class FinishSession(Schema):
     day: date = Field(description="Today, where the reader is")
 
@@ -212,6 +224,7 @@ class NoteOut(Schema):
     markdown: str
     created_at: datetime
     written_by: str | None = Field(description="Empty for a note made by rules on this PC")
+    is_whole_chapter: bool = Field(description="About a whole chapter, not about what was read")
 
 
 class ShelfName(Schema):

@@ -1,6 +1,13 @@
 from dataclasses import replace
 
-from reader.domain.material import Material, Source, Stretch, cut_in_parts, write_material
+from reader.domain.material import (
+    Material,
+    Source,
+    Stretch,
+    cut_in_parts,
+    summary_length,
+    write_material,
+)
 from reader.domain.summary import Name, Part, Point, Quote, Recall, Summary, Weight, check_summary
 from reader.domain.written_note import write_summary_note
 
@@ -129,3 +136,18 @@ def test_the_note_keeps_the_facts_and_replaces_the_extracts():
     assert "Extracts." not in note
     assert note.index("## Where this reading stops") < note.index("## What was read")
     assert "## Where to resume\n\nHere." in note
+
+
+def test_a_few_lines_for_many_pages_are_sent_back():
+    long = replace(
+        MATERIAL,
+        stretches=(Stretch("One", "all of it", (Source("s1", "The bees left. " * 250),)),),
+    )
+    point = Point("The bees left.", ("s1",))
+    short = replace(SUMMARY, gist=(point,), parts=(Part("They left", (point,)),), names=(),
+                    quotes=(), open_questions=(), recall=(), leaves_off=point)  # fmt: skip
+    assert [p.weight for p in check_summary(short, long)] == [Weight.STYLE]
+
+
+def test_the_length_grows_with_the_reading():
+    assert [summary_length(words) for words in (100, 750, 6_000, 50_000)] == [80, 338, 1_650, 3_000]

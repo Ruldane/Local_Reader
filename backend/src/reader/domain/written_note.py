@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from reader.domain.material import Material, places
 from reader.domain.session_note import describe_pages, plain
 from reader.domain.summary import Summary
+from reader.domain.whole_chapter import say_share
 
 _TITLES = {
     "story": ("What happened", "Who and what"),
@@ -21,8 +22,13 @@ def write_summary_note(
     head, *sections = re.split(r"\n\n(?=## )", base.rstrip())
     kept = [section for section in sections if not section.startswith("## Key sentences")]
     head = head.replace("\n---\n", f'\nwritten_by: "{writer}"\n---\n', 1)
+    about = (
+        "the text of this chapter"
+        if material.whole_chapter
+        else "the passages read in this session"
+    )
     footer = (
-        f"Written by {writer} from the passages read in this session and nothing else. "
+        f"Written by {writer} from {about} and nothing else. "
         "Quotes and sources were checked by Local Reader. It can still be wrong."
     )
     return "\n\n".join([head, *_sections(summary, material, doubts), *kept, footer]) + "\n"
@@ -52,7 +58,8 @@ def _sections(summary: Summary, material: Material, doubts: Sequence[str]) -> li
             for item in summary.recall
         ]
         written += ["## Check yourself", *cards]
-    written += ["## Where this reading stops", _text(summary.leaves_off.text)]
+    ending = "Where the chapter ends" if material.whole_chapter else "Where this reading stops"
+    written += [f"## {ending}", _text(summary.leaves_off.text)]
     if doubts:
         lines = [f"* {_text(doubt)}" for doubt in doubts]
         written += ["## To check in the book", "\n".join(lines)]
@@ -63,6 +70,10 @@ def _where(material: Material, source_ids: Sequence[str]) -> str:
     chapters = list(dict.fromkeys(material.stretch_of(i).chapter for i in source_ids))
     pages = places(material, source_ids)
     label = plain(", ".join(chapters))
+    if material.whole_chapter and all(
+        material.stretch_of(i).where == say_share(0) for i in source_ids
+    ):
+        label += ", not read yet"
     return f"*{label}, {describe_pages(pages)}*" if pages else f"*{label}*"
 
 

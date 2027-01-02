@@ -1,6 +1,7 @@
 """Books, their chapters and their text."""
 
 import sqlite3
+from collections.abc import Sequence
 from uuid import UUID
 
 from reader.adapters.sqlite.rows import NOW, DictRow, to_json
@@ -98,7 +99,7 @@ class BookStore:
                 word += words
             chapters.append(
                 (book_id, chapter_number, chapter.title, first_block, block_number - 1,
-                 first_word, word - first_word)
+                 first_word, word - first_word, chapter.level)
             )  # fmt: skip
         self._db.executemany(
             """INSERT INTO blocks (book_id, number, kind, text, marks, level, asset, page,
@@ -108,8 +109,8 @@ class BookStore:
         )
         self._db.executemany(
             """INSERT INTO chapters (book_id, number, title, first_block, last_block,
-                                     first_word, word_count)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                                     first_word, word_count, level)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             chapters,
         )
 
@@ -135,11 +136,24 @@ class BookStore:
 
     def chapters(self, book_id: UUID) -> list[ChapterRecord]:
         rows = self._db.execute(
-            """SELECT number, title, first_block, last_block, first_word, word_count
+            """SELECT number, title, first_block, last_block, first_word, word_count, level
                FROM chapters WHERE book_id = ? ORDER BY number""",
             [book_id],
         )
         return [ChapterRecord(**row) for row in rows]
+
+    def without_levels(self) -> list[BookRecord]:
+        """Books whose table of contents was read before its nesting was kept."""
+        rows = self._db.execute(
+            "SELECT DISTINCT book_id FROM chapters WHERE level IS NULL"
+        ).fetchall()
+        return [self.get(row["book_id"]) for row in rows]
+
+    def keep_levels(self, book_id: UUID, levels: Sequence[int]) -> None:
+        self._db.executemany(
+            "UPDATE chapters SET level = ? WHERE book_id = ? AND number = ?",
+            [(level, book_id, number) for number, level in enumerate(levels)],
+        )
 
     def page_starts(self, book_id: UUID) -> list[int]:
         """The first block of each physical page, for PDF files."""

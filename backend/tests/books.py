@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+from itertools import pairwise
 
 PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
@@ -62,8 +63,11 @@ def epub(extra: dict[str, str | bytes] | None = None) -> bytes:
     return content.getvalue()
 
 
-def pdf(pages: list[list[str]]) -> bytes:
-    """A minimal PDF with one Helvetica text layer per page."""
+def pdf(pages: list[list[str]], outline: dict[str, list[str]] | None = None) -> bytes:
+    """A minimal PDF with one Helvetica text layer per page.
+
+    `outline` holds chapters and their sections. Each entry, in order, opens the next page.
+    """
     objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""]
     objects.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
     kids = []
@@ -77,6 +81,27 @@ def pdf(pages: list[list[str]]) -> bytes:
         )
         kids.append(f"{len(objects)} 0 R")
     objects[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
+    if outline:
+        root = len(objects) + 1
+        objects[0] = f"<< /Type /Catalog /Pages 2 0 R /Outlines {root} 0 R >>"
+        objects.append("")
+        openings = iter(kids)
+        tops = []
+        for title, sections in outline.items():
+            tops.append(len(objects) + 1)
+            objects.append(f"/Title ({title}) /Parent {root} 0 R /Dest [{next(openings)} /Fit]")
+            below = []
+            for section in sections:
+                below.append(len(objects) + 1)
+                place = f"/Parent {tops[-1]} 0 R /Dest [{next(openings)} /Fit]"
+                objects.append(f"/Title ({section}) {place}")
+            _chain(objects, below)
+            if below:
+                objects[tops[-1] - 1] += f" /First {below[0]} 0 R /Last {below[-1]} 0 R"
+        _chain(objects, tops)
+        for number in range(root, len(objects)):
+            objects[number] = f"<< {objects[number]} >>"
+        objects[root - 1] = f"<< /Type /Outlines /First {tops[0]} 0 R /Last {tops[-1]} 0 R >>"
     body = "%PDF-1.4\n"
     offsets = []
     for number, content in enumerate(objects, start=1):
@@ -88,3 +113,9 @@ def pdf(pages: list[list[str]]) -> bytes:
         f"{body}xref\n0 {size}\n0000000000 65535 f \n{table}"
         f"trailer << /Size {size} /Root 1 0 R >>\nstartxref\n{len(body)}\n%%EOF"
     ).encode("latin-1")
+
+
+def _chain(objects: list[str], numbers: list[int]) -> None:
+    for here, following in pairwise(numbers):
+        objects[here - 1] += f" /Next {following} 0 R"
+        objects[following - 1] += f" /Prev {here} 0 R"

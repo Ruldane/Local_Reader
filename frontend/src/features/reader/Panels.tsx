@@ -65,6 +65,7 @@ export function Panels(props: Props) {
       return (
         <SessionPanel
           book={book.id}
+          section={props.chapter}
           requests={props.requests}
           beforeFinish={coverage.flush}
           highlights={props.highlights}

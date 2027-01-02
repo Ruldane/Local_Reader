@@ -47,13 +47,14 @@ def _read_book(document: pdfium.PdfDocument, fallback_title: str) -> ParsedBook:
             blocks.append(Block(BlockKind.SCAN, page=number))
 
     metadata = document.get_metadata_dict()
+    starts, levels = _chapter_starts(document, blocks, page_starts)
     return ParsedBook(
         title=_MADE_BY_WORD.sub("", metadata.get("Title", "")).strip()
         or lone_title(blocks)
         or fallback_title,
         author=metadata.get("Author", "").strip(),
         language=guess_language(" ".join(b.text for b in blocks[:200])),
-        chapters=tuple(split_chapters(blocks, _chapter_starts(document, blocks, page_starts))),
+        chapters=tuple(split_chapters(blocks, starts, levels)),
         assets=(Asset(_COVER_NAME, _render_cover(document)),),
         cover=_COVER_NAME,
     )
@@ -94,30 +95,40 @@ def _to_line(text_page: pdfium.PdfTextPage, text: str, measured: int | None) -> 
 
 def _chapter_starts(
     document: pdfium.PdfDocument, blocks: list[Block], page_starts: list[int]
-) -> list[tuple[int, str]]:
-    outline = [
-        (find_title(blocks, title, page_starts[page]), title) for page, title in _outline(document)
-    ]
+) -> tuple[list[tuple[int, str]], dict[int, int]]:
+    """Where each chapter starts, and how deep it is when the PDF has an outline."""
+    outline = sorted(
+        (
+            (find_title(blocks, title, page_starts[page]), title, level)
+            for page, title, level in _outline(document)
+        ),
+        key=lambda entry: entry[0],
+    )
     if outline:
-        return gather_short_parts(blocks, sorted(outline))
+        starts = gather_short_parts(blocks, [(index, title) for index, title, _ in outline])
+        # A part and its first chapter can share a start. The level goes with the title kept.
+        return starts, {
+            start: next((n for i, name, n in outline if name == title and i >= start), 0)
+            for start, title in starts
+        }
     titles = chapter_starts(blocks)
     pages = [blocks[start].page or 1 for start, _ in titles]
     lengths = [b - a for a, b in pairwise([1, *pages, len(page_starts)])]
     if len(titles) > 1 and max(lengths) <= _LONGEST_CHAPTER:
-        return titles
+        return titles, {}
     return [
         (start, f"Pages {number} to {min(number + _PAGES_PER_PART - 1, len(page_starts))}")
         for number, start in enumerate(page_starts, start=1)
         if (number - 1) % _PAGES_PER_PART == 0
-    ]
+    ], {}
 
 
-def _outline(document: pdfium.PdfDocument) -> Iterator[tuple[int, str]]:
+def _outline(document: pdfium.PdfDocument) -> Iterator[tuple[int, str, int]]:
     for bookmark in document.get_toc(max_depth=2):
         destination = bookmark.get_dest()
         page = destination.get_index() if destination else None
         if page is not None and 0 <= page < len(document):
-            yield page, bookmark.get_title()
+            yield page, bookmark.get_title(), bookmark.level
 
 
 def _render_cover(document: pdfium.PdfDocument) -> bytes:

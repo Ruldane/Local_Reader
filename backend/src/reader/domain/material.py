@@ -1,7 +1,8 @@
-"""What was read in a session, cut into numbered sources a writer has to cite.
+"""What a summary is made from, cut into numbered sources a writer has to cite.
 
-Only the passages really read are here. What was skipped is counted, never shown, so that a
-summary cannot tell the reader something they have not reached yet.
+For a session, only the passages really read are here. What was skipped is counted, never shown, so
+that a summary cannot tell the reader something they have not reached yet. For a whole chapter,
+which the reader asked for by name, each section says how much of it was read.
 """
 
 from collections.abc import Sequence
@@ -21,7 +22,7 @@ class Stretch:
     """Part of one chapter, read without a gap."""
 
     chapter: str
-    where: str  # "all of it", "from 40% to the end"
+    where: str  # "all of it", "from 40% to the end", or "not read yet" in a whole chapter
     sources: tuple[Source, ...]
     skipped_before: int = 0  # words
 
@@ -33,6 +34,8 @@ class Material:
     language: str
     stretches: tuple[Stretch, ...]
     earlier: tuple[str, ...] = ()  # short reminders from earlier notes, oldest first
+    whole_chapter: str = ""  # its title, when the reader asked for all of it
+    place: str = ""  # where the reader is in the book
 
     @cached_property
     def sources(self) -> dict[str, Source]:
@@ -44,11 +47,18 @@ class Material:
 
     @property
     def target_words(self) -> int:
-        """A good length for the summary: room for details, and never longer than the reading."""
-        return round(min(1_000, 100 + self.words * 0.15, max(80, self.words * 0.6)))
+        return summary_length(self.words)
 
     def stretch_of(self, source_id: str) -> Stretch:
         return next(p for p in self.stretches if any(s.id == source_id for s in p.sources))
+
+
+def summary_length(words: int) -> int:
+    """Words for the gist and the parts, which hold the content. The other fields come on top.
+
+    Three pages get more than one page. A chapter of 25 pages gets about seven.
+    """
+    return round(min(3_000, 150 + words * 0.25, max(80, words * 0.6)))
 
 
 def write_material(material: Material) -> str:
@@ -57,17 +67,25 @@ def write_material(material: Material) -> str:
         f"Book: {material.book_title}",
         f"Author: {material.author or 'unknown'}",
         f"Language of the book: {material.language}",
-        f"Words read: {material.words}. Aim for about {material.target_words} words in all.",
     ]
+    if material.whole_chapter:
+        lines += [
+            f"Asked for: the whole chapter, {material.whole_chapter}",
+            f"Where the reader is: {material.place}",
+        ]
+    counted = "Words in the chapter" if material.whole_chapter else "Words read"
+    length = f"Write about {material.target_words} words in `gist` and `parts` together."
+    lines.append(f"{counted}: {material.words}. {length}")
     if material.earlier:
         lines += ["", "<earlier_sessions>", *material.earlier, "</earlier_sessions>"]
-    lines += ["", "<passages_read>"]
+    passages = "whole_chapter" if material.whole_chapter else "passages_read"
+    lines += ["", f"<{passages}>"]
     for part in material.stretches:
         if part.skipped_before:
             lines += ["", f"[About {part.skipped_before} words were not read here.]"]
         lines += ["", f"## {part.chapter} ({part.where})", ""]
         lines += [_line(source) for source in part.sources]
-    return "\n".join([*lines, "</passages_read>"])
+    return "\n".join([*lines, f"</{passages}>"])
 
 
 def _line(source: Source) -> str:

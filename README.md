@@ -115,6 +115,8 @@ Google Docs are not files, so save one as Word or PDF first.
 
 **Keep a trace.** Finish a session and get a note: what you read, key sentences, your highlights, and where to resume. Choose a folder of your Obsidian vault once, and each note lands there by itself. To leave out what you read or heard before, press **Reset the session**: the next note starts from there, and nothing is erased.
 
+**A whole chapter, whenever you want.** The Session panel knows which chapter you are in, even when the book cuts it into a dozen sections, and **Summarize all of it** makes a note on the complete chapter. Each part of the summary says when it is about pages you have not read yet. If you meant only the section, or the whole part, choose it in the list.
+
 **Remember what you read.** Ask for a real summary of the pages of that session, even when it starts and stops in the middle of a chapter. It says what happened or what was explained, what stays open, and asks you two or three questions to check yourself.
 
 ![The Session panel with a summary written from the pages that were read](docs/images/summary.jpg)
@@ -210,7 +212,7 @@ claude mcp add --transport http local-reader http://127.0.0.1:4400/mcp
 codex mcp add local-reader --url http://127.0.0.1:4400/mcp
 ```
 
-**How a summary stays honest.** The writer only receives what you read in that session, never what you skipped. It must name the lines behind each sentence. The app refuses a source that does not exist or a quote that is not word for word, and lists any number or name it could not find under "To check in the book". It can still be wrong, and each note says so.
+**How a summary stays honest.** The writer only receives what you read in that session, never what you skipped, unless you ask for the whole chapter. It must name the lines behind each sentence. The app refuses a source that does not exist or a quote that is not word for word, and lists any number or name it could not find under "To check in the book". It can still be wrong, and each note says so.
 
 ## Without AI
 

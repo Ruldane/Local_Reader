@@ -14,7 +14,7 @@ from reader.domain.library import NoteRecord, SessionRecord, WordRange, merge_ra
 
 _SESSION = "id, book_id, number, started_at, finished_at"
 _NOTE = """id, book_id, title, file_name, coalesce(written_markdown, markdown) AS markdown,
-           created_at, written_by"""
+           created_at, written_by, first_block IS NOT NULL AS is_whole_chapter"""
 
 
 class SessionStore:
@@ -100,16 +100,33 @@ class SessionStore:
         return {book_id: merge_ranges(parts) for book_id, parts in found.items()}
 
     def add_note(
-        self, book_id: UUID, session_id: UUID, title: str, file_name: str, markdown: str
+        self,
+        book_id: UUID,
+        session_id: UUID,
+        title: str,
+        file_name: str,
+        markdown: str,
+        whole_chapter: Span | None = None,
     ) -> NoteRecord:
+        about = whole_chapter
+        blocks = (about.start.block, about.end.block - 1) if about else (None, None)
         row = self._db.execute(
-            f"""INSERT INTO notes (id, book_id, session_id, title, file_name, markdown)
-               VALUES (?, ?, ?, ?, ?, ?)
+            f"""INSERT INTO notes (id, book_id, session_id, title, file_name, markdown,
+                                  first_block, last_block)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                RETURNING {_NOTE}""",
-            [uuid4(), book_id, session_id, title, file_name, markdown],
+            [uuid4(), book_id, session_id, title, file_name, markdown, *blocks],
         ).fetchone()
         assert row is not None
         return NoteRecord(**row)
+
+    def chapter_of_note(self, note_id: UUID) -> Span | None:
+        """The whole chapter a note is about, or None when it is about what was read."""
+        first = self._note_column(note_id, "first_block")
+        last = self._note_column(note_id, "last_block")
+        if not isinstance(first, int) or not isinstance(last, int):
+            return None
+        return Span(Anchor(first), Anchor(last + 1))
 
     def notes(self, book_id: UUID) -> list[NoteRecord]:
         rows = self._db.execute(
