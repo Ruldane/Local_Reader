@@ -39,14 +39,13 @@ def _read_book(archive: EpubArchive, fallback_title: str) -> ParsedBook:
         raise UnsupportedBook("This EPUB contains no readable text.")
 
     sample = " ".join(block.text for block in blocks[:200])
+    starts, levels = _chapter_starts(package, document_starts, fragment_starts)
     cover = images.keep_file(package.cover) if package.cover else None
     return ParsedBook(
         title=package.title or fallback_title,
         author=package.author,
         language=primary_language(package.language) if package.language else guess_language(sample),
-        chapters=tuple(
-            split_chapters(blocks, _chapter_starts(package, document_starts, fragment_starts))
-        ),
+        chapters=tuple(split_chapters(blocks, starts, levels)),
         assets=tuple(images.assets.values()),
         cover=cover,
     )
@@ -54,13 +53,16 @@ def _read_book(archive: EpubArchive, fallback_title: str) -> ParsedBook:
 
 def _chapter_starts(
     package: Package, documents: dict[str, int], fragments: dict[tuple[str, str], int]
-) -> list[tuple[int, str]]:
-    starts = [
-        (fragments.get((entry.path, entry.fragment), documents[entry.path]), entry.title)
-        for entry in package.contents
-        if entry.path in documents
-    ]
-    return starts or [(index, "") for index in documents.values()]
+) -> tuple[list[tuple[int, str]], dict[int, int]]:
+    """Where each chapter starts, and how deep it is."""
+    starts: list[tuple[int, str]] = []
+    levels: dict[int, int] = {}
+    for entry in package.contents:
+        if entry.path in documents:
+            index = fragments.get((entry.path, entry.fragment), documents[entry.path])
+            starts.append((index, entry.title))
+            levels.setdefault(index, entry.level)
+    return starts or [(index, "") for index in documents.values()], levels
 
 
 class _EpubImages(ImageShelf):

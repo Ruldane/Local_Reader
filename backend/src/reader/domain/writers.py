@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from reader.domain.errors import InvalidRequest
+from reader.domain.material import summary_length
 
 LOCAL = "local"
 PRICES_READ_ON = "2027-01-01"
@@ -54,7 +55,9 @@ WRITERS = {
 # Estimates lean high on purpose: a pleasant surprise is better than the other kind.
 _CHARACTERS_PER_TOKEN = 3
 _GUIDE = 2_500
-_SUMMARY_WRITTEN = 6_000  # thinking included
+_THINKING = 5_000  # with the fields that come on top
+_TOKENS_PER_WORD_WRITTEN = 2.5  # with the sources each sentence has to name
+CHARACTERS_PER_WORD = 6
 _TRANSLATION_GROWTH = 1.5
 
 
@@ -65,7 +68,8 @@ def find_writer(writer_id: str) -> Writer:
 
 
 def summary_estimate(writer: Writer, characters: int) -> float:
-    return writer.cost(_GUIDE + characters / _CHARACTERS_PER_TOKEN, _SUMMARY_WRITTEN)
+    written = summary_length(round(characters / CHARACTERS_PER_WORD)) * _TOKENS_PER_WORD_WRITTEN
+    return writer.cost(_GUIDE + characters / _CHARACTERS_PER_TOKEN, _THINKING + written)
 
 
 def translation_price(writer: Writer) -> float:

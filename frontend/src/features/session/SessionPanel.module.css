@@ -12,6 +12,34 @@
   color: var(--quiet);
 }
 
+.chapter {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.chapter h3 {
+  font: 600 1.25rem/1 var(--display);
+}
+
+.chapter label {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.chapter select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--round);
+  background: var(--paper);
+}
+
 .reset {
   margin-left: -1rem;
 }

@@ -2,6 +2,7 @@
 
 import posixpath
 import zipfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from urllib.parse import unquote
 from xml.etree.ElementTree import Element
@@ -17,6 +18,7 @@ class ContentsEntry:
     title: str
     path: str
     fragment: str
+    level: int = 0  # how many entries it is nested in
 
 
 @dataclass(frozen=True)
@@ -83,24 +85,38 @@ def _read_contents(
         if "nav" in item.get("properties", "").split() and path in archive:
             navs = archive.read_xml(path).iterfind(".//{*}nav")
             wanted = [n for n in navs if "toc" in " ".join(n.attrib.values()).split()]
-            links = [a for nav in wanted[:1] for a in nav.iterfind(".//{*}a")]
+            links = [found for nav in wanted[:1] for found in _nested(nav, "a", "li")]
             if links:
-                return tuple(_entry(path, _clean(a), a.get("href", "")) for a in links)
+                return tuple(
+                    _entry(path, _clean(a), a.get("href", ""), level - 1) for a, level in links
+                )
     spine = package.find(".//{*}spine")
     ncx_path = items.get(spine.get("toc", "") if spine is not None else "", ("", None))[0]
     if ncx_path in archive:
         return tuple(
-            _entry(ncx_path, _clean(label), content.get("src", ""))
-            for point in archive.read_xml(ncx_path).iterfind(".//{*}navPoint")
+            _entry(ncx_path, _clean(label), content.get("src", ""), level)
+            for point, level in _nested(archive.read_xml(ncx_path), "navPoint", "navPoint")
             if (label := point.find("{*}navLabel")) is not None
             and (content := point.find("{*}content")) is not None
         )
     return ()
 
 
-def _entry(base: str, title: str, href: str) -> ContentsEntry:
+def _nested(
+    element: Element, wanted: str, holder: str, level: int = 0
+) -> Iterator[tuple[Element, int]]:
+    """Every `wanted` element in order, with the number of `holder` elements around it."""
+    for child in element:
+        name = child.tag.rpartition("}")[2] if isinstance(child.tag, str) else ""
+        if name == wanted:
+            yield child, level
+        yield from _nested(child, wanted, holder, level + (name == holder))
+
+
+def _entry(base: str, title: str, href: str, level: int) -> ContentsEntry:
     path, _, fragment = href.partition("#")
-    return ContentsEntry(title, resolve(base, path) if path else base, unquote(fragment))
+    place = resolve(base, path) if path else base
+    return ContentsEntry(title, place, unquote(fragment), max(0, level))
 
 
 def _find_cover(package: Element, items: dict[str, tuple[str, Element]]) -> str | None:

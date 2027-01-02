@@ -83,6 +83,8 @@ class Problem:
 
 _LONG_STRETCH = 150  # words
 _TOO_LONG = 1.6
+_TOO_SHORT = 0.75
+_WORTH_COUNTING = 150  # words asked for. Below, a few sentences are enough
 
 
 def check_summary(summary: Summary, material: Material) -> list[Problem]:
@@ -129,13 +131,21 @@ def _doubts(summary: Summary, material: Material) -> Iterator[str]:
     for stretch in material.stretches:
         words = sum(len(source.text.split()) for source in stretch.sources)
         if words >= _LONG_STRETCH and not cited_ids & {source.id for source in stretch.sources}:
-            yield f"Nothing is said about {stretch.chapter} ({stretch.where}), which was read."
+            yield f"Nothing is said about {stretch.chapter} ({stretch.where})."
 
 
 def _style(summary: Summary, material: Material) -> Iterator[str]:
-    words = sum(len(claim.text.split()) for claim in summary.claims())
-    if words > material.target_words * _TOO_LONG:
-        yield f"It has {words} words for a target of {material.target_words}. Keep what matters."
+    told = [*summary.gist, *(point for part in summary.parts for point in part.points)]
+    words = sum(len(point.text.split()) for point in told)
+    asked = material.target_words
+    length = f"`gist` and `parts` have {words} words for a target of {asked}."
+    if words > asked * _TOO_LONG:
+        yield f"{length} Keep what matters."
+    if asked >= _WORTH_COUNTING and words < asked * _TOO_SHORT:
+        yield (
+            f"{length} Go back to the passages: give each main idea its reason, its example, "
+            "its number or its limit, in full sentences."
+        )
 
 
 def _known_words(material: Material) -> set[str]:

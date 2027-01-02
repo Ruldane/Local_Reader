@@ -36,4 +36,5 @@ def download_backup(services: ServicesDep) -> FileResponse:
 def restore_backup(file: UploadFile, services: ServicesDep) -> RestoreOut:
     archive = ArchiveReader(file.file)
     report = restore(archive, services.files, services.database.transaction)
+    services.learn_later()
     return RestoreOut.model_validate(report)

@@ -61,6 +61,7 @@ class Block:
 class Chapter:
     title: str
     blocks: tuple[Block, ...]
+    level: int = 0  # how deep it is in the table of contents
 
 
 @dataclass(frozen=True)

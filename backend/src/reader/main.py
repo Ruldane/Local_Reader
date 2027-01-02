@@ -7,6 +7,7 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
+from reader.adapters.documents import parse_book
 from reader.adapters.drive import Drive
 from reader.adapters.engine import Engine
 from reader.adapters.file_store import FileStore
@@ -15,6 +16,7 @@ from reader.adapters.sqlite import Stores
 from reader.adapters.sqlite.database import Database
 from reader.domain.writers import WRITERS, Service
 from reader.settings import Settings
+from reader.use_cases.learn_levels import learn_levels
 from reader.use_cases.write_online import OnlineModels, write_online
 from reader.web.agent_desk import AgentDesk
 from reader.web.agent_tools import AgentDoor, build_agent_server
@@ -49,16 +51,23 @@ def create_app(settings: Settings | None = None, models: OnlineModels | None = N
         def write_later(request_id: UUID) -> None:
             queue.submit(write_online, request_id, use_library, writers)
 
+        files = FileStore(settings.library)
+
+        def learn_later() -> None:
+            queue.submit(learn_levels, database.transaction, files, parse_book)
+
         app.state.services = Services(
             database,
-            FileStore(settings.library),
+            files,
             settings.largest_upload,
             Engine(settings.engine_url, settings.engine_key),
             Drive(settings.drives),
             settings.keys,
             AgentDesk(),
             write_later,
+            learn_later,
         )
+        learn_later()
         try:
             async with agents.session_manager.run():
                 yield

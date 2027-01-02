@@ -1,6 +1,6 @@
 /** The reading session: what was covered, and the English note it ends with. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { finishSession, listNotes, readSession } from "../../api/reading";
+import { finishSession, listNotes, noteChapter, readSession } from "../../api/reading";
 import type { Anchor, Note, WritingRequest } from "../../api/types";
 import { Button, Problem } from "../../design/controls";
 import { SidePanel } from "../../design/SidePanel";
@@ -11,10 +11,13 @@ import { useWriter } from "../writing/useOptions";
 import { KeptPassages } from "./KeptPassages";
 import { NoteView } from "./NoteView";
 import { ResetSession } from "./ResetSession";
+import { WholeChapter } from "./WholeChapter";
 import styles from "./SessionPanel.module.css";
 
 interface Props {
   book: string;
+  /** The number of the section on screen. */
+  section: number;
   requests: WritingRequest[];
   /** Count the page on screen before the note is written. */
   beforeFinish(): Promise<void>;
@@ -23,17 +26,25 @@ interface Props {
   onClose(): void;
 }
 
+interface Ending {
+  withSummary: boolean;
+  /** The first section of a whole chapter. Without it, the note is about what was read. */
+  opening?: number;
+}
+
 export function SessionPanel(props: Props) {
-  const { book, requests, beforeFinish, highlights, onGoTo, onClose } = props;
+  const { book, section, requests, beforeFinish, highlights, onGoTo, onClose } = props;
   const queries = useQueryClient();
   const session = useQuery({ queryKey: ["session", book], queryFn: () => readSession(book) });
   const notes = useQuery({ queryKey: ["notes", book], queryFn: () => listNotes(book) });
   const finishing = useMutation({
-    mutationFn: async (withSummary: boolean) => {
+    mutationFn: async ({ withSummary, opening }: Ending) => {
       // The folder comes first, while the click still counts.
       const folder = await openNotesFolder().catch((refusal: Error) => refusal);
       await beforeFinish();
-      const note = await finishSession(book, localDay());
+      const note = await (opening === undefined
+        ? finishSession(book, localDay())
+        : noteChapter(book, opening, localDay()));
       if (withSummary) {
         await askSummary(note.id);
         return folder && "The note goes to your folder once its summary is written.";
@@ -69,7 +80,7 @@ export function SessionPanel(props: Props) {
           <Button
             look="primary"
             disabled={finishing.isPending}
-            onClick={() => finishing.mutate(true)}
+            onClick={() => finishing.mutate({ withSummary: true })}
           >
             Finish, {writer.name} writes the summary
           </Button>
@@ -77,7 +88,7 @@ export function SessionPanel(props: Props) {
         <Button
           look={writer?.service === "agent" ? "outline" : "primary"}
           disabled={finishing.isPending}
-          onClick={() => finishing.mutate(false)}
+          onClick={() => finishing.mutate({ withSummary: false })}
         >
           Finish and write the note
         </Button>
@@ -87,6 +98,13 @@ export function SessionPanel(props: Props) {
           <ResetSession book={book} minutes={minutes} beforeReset={beforeFinish} />
         )}
       </div>
+      <WholeChapter
+        book={book}
+        section={section}
+        writer={writer}
+        isBusy={finishing.isPending}
+        onAsk={({ opening }) => finishing.mutate({ withSummary: writer !== null, opening })}
+      />
       {kept.length > 0 && (
         <KeptPassages kept={kept} onGoTo={onGoTo} onRemove={(id) => highlights.remove.mutate(id)} />
       )}

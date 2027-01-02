@@ -1,4 +1,4 @@
-"""Collect what was read in a finished session, for a writer and for nobody else."""
+"""Collect what a note is about, for a writer and for nobody else."""
 
 from collections.abc import Sequence
 from uuid import UUID
@@ -8,21 +8,27 @@ from reader.domain.books import BlockKind
 from reader.domain.errors import InvalidRequest
 from reader.domain.library import BlockRecord, ChapterRecord
 from reader.domain.material import Material, Source, Stretch
+from reader.domain.whole_chapter import say_share, share_read
 from reader.use_cases.kept_passages import kept_in_note
 from reader.use_cases.ports import Library
+from reader.use_cases.where_to_resume import where_to_resume
 
 
 def session_material(library: Library, note_id: UUID) -> Material:
     note = library.sessions.note(note_id)
     session = library.sessions.session_of_note(note_id)
     book = library.books.get(note.book_id)
+    asked = library.sessions.chapter_of_note(note_id)
     passages = library.sessions.passages(session.id)
     # With nothing read, the note is about the passages the reader chose.
-    spans = merge_spans(kept.span for kept in passages or kept_in_note(library, session))
+    chosen = [kept.span for kept in passages or kept_in_note(library, session)]
+    spans = [asked] if asked else merge_spans(chosen)
+    read = library.sessions.coverage(book.id).get(book.id, []) if asked else []
+    chapters = library.books.chapters(book.id)
     stretches: list[Stretch] = []
     sources = 0
     last_word: int | None = None
-    for chapter in library.books.chapters(book.id):
+    for chapter in chapters:
         whole = Span(Anchor(chapter.first_block), Anchor(chapter.last_block + 1))
         for span in spans:
             part = intersection(span, whole)
@@ -38,14 +44,21 @@ def session_material(library: Library, note_id: UUID) -> Material:
                 _words(slice_block(block.content.text, block.number, part)) for block in blocks
             )
             skipped = max(0, start - last_word) if last_word is not None else 0
-            stretches.append(
-                Stretch(chapter.title, _where(chapter, start, end), tuple(found), skipped)
-            )
+            where = say_share(share_read([chapter], read)) if asked else _where(chapter, start, end)
+            stretches.append(Stretch(chapter.title, where, tuple(found), skipped))
             last_word = end
     if not stretches:
-        raise InvalidRequest("This session has no text to summarize.")
-    earlier = library.sessions.earlier_reminders(note_id)
-    return Material(book.title, book.author, book.language, tuple(stretches), tuple(earlier))
+        raise InvalidRequest("There is no text to summarize here.")
+    opening = next((c.title for c in chapters if asked and c.first_block == asked.start.block), "")
+    return Material(
+        book.title,
+        book.author,
+        book.language,
+        tuple(stretches),
+        tuple(library.sessions.earlier_reminders(note_id)),
+        whole_chapter=opening,
+        place=where_to_resume(library, book, chapters) if asked else "",
+    )
 
 
 def _sources(blocks: Sequence[BlockRecord], part: Span, first: int) -> list[Source]:

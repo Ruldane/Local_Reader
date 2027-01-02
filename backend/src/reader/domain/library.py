@@ -42,6 +42,7 @@ class ChapterRecord:
     last_block: int
     first_word: int
     word_count: int
+    level: int | None = None  # how deep it is in the table of contents, once known
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,7 @@ class NoteRecord:
     markdown: str  # the written summary when there is one, else the note made by rules
     created_at: datetime
     written_by: str | None = None  # a writer's name
+    is_whole_chapter: bool = False
 
 
 @dataclass(frozen=True)

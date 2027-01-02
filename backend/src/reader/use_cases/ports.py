@@ -20,6 +20,7 @@ from reader.domain.library import (
     HighlightRecord,
     NoteRecord,
     SessionRecord,
+    WordRange,
 )
 from reader.domain.progress import CursorKind, Progress
 from reader.domain.requests import RequestState, WritingRequest
@@ -54,8 +55,16 @@ class Sessions(Protocol):
         self, session_id: UUID, passage: Passage, seconds: float, words: tuple[int, int]
     ) -> None: ...
     def add_note(
-        self, book_id: UUID, session_id: UUID, title: str, file_name: str, markdown: str
+        self,
+        book_id: UUID,
+        session_id: UUID,
+        title: str,
+        file_name: str,
+        markdown: str,
+        whole_chapter: Span | None = None,
     ) -> NoteRecord: ...
+    def chapter_of_note(self, note_id: UUID) -> Span | None: ...
+    def coverage(self, only: UUID | None = None) -> dict[UUID, list[WordRange]]: ...
     def note(self, note_id: UUID) -> NoteRecord: ...
     def session_of_note(self, note_id: UUID) -> SessionRecord: ...
     def earlier_reminders(self, note_id: UUID) -> list[str]: ...

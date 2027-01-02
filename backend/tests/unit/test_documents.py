@@ -67,3 +67,35 @@ def test_pdf_text_knows_its_pages(tmp_path):
 def test_a_broken_file_is_refused_clearly(tmp_path, book_format):
     with pytest.raises(UnsupportedBook):
         parse(tmp_path, b"not a book", book_format)
+
+
+def test_a_pdf_keeps_the_nesting_of_its_outline(tmp_path):
+    # Each page has its own words: lines found on every page would be taken for headers.
+    about = ["the mine", "the table", "the road", "the river", "the cloud"]
+    pages = [[f"Line {n} tells something about {it}." for n in range(60)] for it in about]
+    file = tmp_path / "salt.pdf"
+    file.write_bytes(books.pdf(pages, {"Salt": ["Uses", "Trade"], "Water": ["Rain"]}))
+    chapters = parse_book(file, BookFormat.PDF, "Salt").chapters
+    assert [(c.title, c.level) for c in chapters] == [
+        ("Salt", 0),
+        ("Uses", 1),
+        ("Trade", 1),
+        ("Water", 0),
+        ("Rain", 1),
+    ]
+
+
+def test_an_old_epub_keeps_the_nesting_of_its_ncx(tmp_path):
+    def point(title: str, place: str, inside: str = "") -> str:
+        label = f"<navLabel><text>{title}</text></navLabel>"
+        return f'<navPoint>{label}<content src="text/one.xhtml{place}"/>{inside}</navPoint>'
+
+    package = """<package xmlns="http://www.idpf.org/2007/opf"><metadata/><manifest>
+        <item id="ncx" href="toc.ncx"/><item id="one" href="text/one.xhtml"/></manifest>
+        <spine toc="ncx"><itemref idref="one"/></spine></package>"""
+    ncx = f"""<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap>
+        {point("Le soir", "", point("La nuit", "#second"))}</navMap></ncx>"""
+    file = tmp_path / "old.epub"
+    file.write_bytes(books.epub({"OPS/book.opf": package, "OPS/toc.ncx": ncx}))
+    chapters = parse_book(file, BookFormat.EPUB, "Old").chapters
+    assert [(c.title, c.level) for c in chapters] == [("Le soir", 0), ("La nuit", 1)]

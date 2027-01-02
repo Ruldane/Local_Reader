@@ -333,6 +333,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/books/{book_id}/chapters/{number}/around": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Around
+         * @description What can be summarized from this section, from the section itself to the largest part.
+         */
+        get: operations["around_api_books__book_id__chapters__number__around_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{book_id}/chapters/{opening}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Chapter Note
+         * @description Make a note on a whole chapter, read or not. It ends the session, so the next one is new.
+         */
+        post: operations["write_chapter_note_api_books__book_id__chapters__opening__note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/books/{book_id}/notes": {
         parameters: {
             query?: never;
@@ -1145,6 +1185,11 @@ export interface components {
              * @description Empty for a note made by rules on this PC
              */
             written_by: string | null;
+            /**
+             * Is Whole Chapter
+             * @description About a whole chapter, not about what was read
+             */
+            is_whole_chapter: boolean;
         };
         /** OptionsIn */
         OptionsIn: {
@@ -1425,6 +1470,38 @@ export interface components {
         TranslationOut: {
             /** Sentences */
             sentences: (string | null)[];
+        };
+        /**
+         * UnitOut
+         * @description Something a reader can have summarized: a section, its chapter, or the part around it.
+         */
+        UnitOut: {
+            /**
+             * Opening
+             * @description The number of its first section
+             */
+            opening: number;
+            /** Title */
+            title: string;
+            /** Sections */
+            sections: number;
+            /** Words */
+            words: number;
+            /**
+             * Read
+             * @description From 0 to 1, by eye or by ear
+             */
+            read: number;
+            /**
+             * Estimate
+             * @description Dollars for its summary by the writer in Settings
+             */
+            estimate: number;
+            /**
+             * Is Chapter
+             * @description The one most likely meant by this chapter
+             */
+            is_chapter: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -2150,6 +2227,74 @@ export interface operations {
             header?: never;
             path: {
                 book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishSession"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    around_api_books__book_id__chapters__number__around_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_chapter_note_api_books__book_id__chapters__opening__note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                opening: number;
             };
             cookie?: never;
         };
