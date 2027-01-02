@@ -15,15 +15,14 @@ from reader.domain.session_note import (
     CoveredSection,
     KeptPassage,
     NoteContent,
-    describe_pages,
     note_file_name,
     note_title,
     write_note,
 )
-from reader.domain.whole_chapter import Unit, say_share, share_read, unit_at
+from reader.domain.whole_chapter import Unit, unit_at
 from reader.use_cases.kept_passages import kept_for_next_note
 from reader.use_cases.ports import Library
-from reader.use_cases.where_to_resume import chapter_at, where_to_resume
+from reader.use_cases.where_to_resume import chapter_at
 
 type ToEnglish = Callable[[Sequence[str]], list[str]]
 
@@ -90,12 +89,6 @@ def _what_to_write(
     chapters = library.books.chapters(book_id)
     spans = [unit.span] if unit else merge_spans(passage.span for passage in passages)
     sections = _covered_sections(library, book, chapters, spans)
-    if unit:
-        read = library.sessions.coverage(book_id).get(book_id, [])
-        sections = [
-            replace(section, where=say_share(share_read([chapter], read)))
-            for section, chapter in zip(sections, unit.sections, strict=True)
-        ]
     content = NoteContent(
         book_title=book.title,
         author=book.author,
@@ -108,7 +101,6 @@ def _what_to_write(
             KeptPassage(chapter_at(chapters, h.span.start.block).title, h.quote, h.note)
             for h in kept
         ],
-        resume_at=where_to_resume(library, book, chapters),
         whole_chapter=unit.title if unit else "",
     )
     return session, content
@@ -129,34 +121,22 @@ def _covered_sections(
 ) -> list[CoveredSection]:
     """One section per chapter. Skipped passages are never read, not even to summarize."""
     texts: list[str] = []
-    places: list[tuple[str, str]] = []
+    titles: list[str] = []
     for chapter in chapters:
         whole = Span(Anchor(chapter.first_block), Anchor(chapter.last_block + 1))
         parts = [part for span in spans if (part := intersection(span, whole))]
         if not parts:
             continue
         pieces: list[str] = []
-        pages: list[int] = []
-        words = 0
         for part in parts:
             for block in library.books.blocks(book.id, part.start.block, part.end.block):
                 text = slice_block(block.content.text, block.number, part)
                 if block.content.kind is not BlockKind.HEADING:
                     pieces.append(text)
-                words += len(text.split())
-                if text and block.content.page:
-                    pages.append(block.content.page)
         texts.append("\n".join(pieces))
-        places.append((chapter.title, _describe(pages, words, chapter.word_count)))
+        titles.append(chapter.title)
     sentences = pick_key_sentences(texts)
     return [
-        CoveredSection(title, where, tuple(chosen))
-        for (title, where), chosen in zip(places, sentences, strict=True)
+        CoveredSection(title, tuple(chosen))
+        for title, chosen in zip(titles, sentences, strict=True)
     ]
-
-
-def _describe(pages: Sequence[int], words: int, chapter_words: int) -> str:
-    if pages:
-        return describe_pages(pages)
-    share = min(100, round(100 * words / chapter_words)) if chapter_words else 100
-    return "all of it" if share >= 98 else f"{max(1, share)}% of it"

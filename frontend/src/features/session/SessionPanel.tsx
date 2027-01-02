@@ -72,8 +72,8 @@ export function SessionPanel(props: Props) {
             : "A session starts with the first page you really read."}
         </p>
         <p className={styles.explain}>
-          The note lists what you read and skipped, key sentences taken from those pages, your
-          highlights, and where to resume. It is written by rules on this PC, without AI.
+          The note holds key sentences taken from the pages you read, and your highlights. It is
+          written by rules on this PC, without AI.
           {writer && ` ${writer.name} can then add a real summary of those pages.`}
         </p>
         {writer?.service === "agent" && (

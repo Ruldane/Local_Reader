@@ -43,17 +43,13 @@ title: "T"
 
 # T
 
-## What was read
-
-* **Spring**
-
 ## Key sentences
 
 Extracts.
 
-## Where to resume
+## Highlights
 
-Here.
+> Honey.
 """
 
 
@@ -123,7 +119,7 @@ def test_parts_lose_nothing():
     assert "".join(parts) == text
 
 
-def test_the_note_keeps_the_facts_and_replaces_the_extracts():
+def test_the_note_keeps_the_highlights_and_replaces_the_extracts():
     recall = (Recall("Why act in April?", "The queen is old \u2014 [[link]].", ("s2",)),)
     note = write_summary_note(
         BASE, replace(SUMMARY, recall=recall), MATERIAL, "Claude", ["One doubt"]
@@ -134,8 +130,8 @@ def test_the_note_keeps_the_facts_and_replaces_the_extracts():
     assert "> [!question]- Why act in April?\n> The queen is old, \\[\\[link\\]\\]." in note
     assert "## To check in the book\n\n* One doubt" in note
     assert "Extracts." not in note
-    assert note.index("## Where this reading stops") < note.index("## What was read")
-    assert "## Where to resume\n\nHere." in note
+    assert note.endswith("## Highlights\n\n> Honey.\n")
+    assert "No bee has left yet." not in note  # kept for the next summary only
 
 
 def test_a_few_lines_for_many_pages_are_sent_back():
@@ -151,3 +147,14 @@ def test_a_few_lines_for_many_pages_are_sent_back():
 
 def test_the_length_grows_with_the_reading():
     assert [summary_length(words) for words in (100, 750, 6_000, 50_000)] == [80, 338, 1_650, 3_000]
+
+
+def test_a_part_names_its_sections_in_order_without_those_cited_in_passing():
+    lines = tuple(Source(f"w{i}", "Snow fell.") for i in range(4))
+    material = replace(
+        MATERIAL, stretches=(*MATERIAL.stretches, Stretch("Winter", "all of it", lines))
+    )
+    wide = Point("Snow fell.", ("w0", "w1", "w2", "w3", "s1", "s2", "s3"))
+    summary = replace(SUMMARY, parts=(Part("Snow", (wide,)),))
+    note = write_summary_note(BASE, summary, material, "Claude Code", [])
+    assert "*Spring, Winter, pages 4 to 5*" in note

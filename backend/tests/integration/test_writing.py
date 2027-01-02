@@ -160,7 +160,7 @@ def test_an_agent_summarizes_what_it_was_asked(client, note, choose):
     good = _SUMMARY.dump_python(GOOD, mode="json")
     answer = call(client, "reader_submit_summary", request_id=request["id"], summary=good)
     assert answer.startswith("Saved.")
-    assert "Written by Claude Code" in markdown(client, note)
+    assert 'written_by: "Claude Code"' in markdown(client, note)
     answer = call(client, "reader_submit_summary", request_id=request["id"], summary=good)
     assert "closed" in answer
 

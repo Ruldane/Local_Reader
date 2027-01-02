@@ -60,7 +60,7 @@ def test_a_note_can_hold_nothing_but_chosen_passages(client, book):
     kept = book.keep(1)
     note = book.finish().json()
     assert kept["quote"] in note["markdown"]
-    assert "What was read" not in note["markdown"]
+    assert "Key sentences" not in note["markdown"]
     assert book.get("session")["kept"] == []
     assert book.finish().status_code == 422
 

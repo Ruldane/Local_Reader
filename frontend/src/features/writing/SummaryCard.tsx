@@ -45,10 +45,10 @@ function Ask({ note, writer }: { note: Note; writer: Writer }) {
     <div className={styles.card}>
       <p>
         {note.written_by
-          ? `Summary by ${note.written_by}. ${writer.name} can write it again.`
+          ? `Summary by ${note.written_by}. ${note.written_by === writer.name ? "It" : writer.name} can write it again.`
           : `${writer.name} can write a real summary of the ${words.toLocaleString("en")} words ${note.is_whole_chapter ? "of this chapter" : "you read"}.`}{" "}
         {receiver
-          ? `They are sent to ${receiver}, for ${price(estimate)}.`
+          ? `The text goes to ${receiver}, for ${price(estimate)}.`
           : "It counts in your subscription, with no extra bill."}
       </p>
       <div className={styles.actions}>

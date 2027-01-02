@@ -29,6 +29,13 @@ Read everything first. Then decide:
 
 **Choose.** One detail that carries the meaning is worth more than five that decorate. Do not repeat in a part what the gist already said, unless you add to it.
 
+**Say each thing once.** Every idea has one home: the part where it is explained. Before writing, decide where each one lives.
+
+* Books repeat themselves. They announce a list, explain it, then sum it up. Merge the three in the part where the idea is explained, and cite the lines of the recap there too. A recap gets a part of its own only for what it adds.
+* The gist names the main ideas and how they connect. It leaves their definitions to the parts.
+* A part holds only what its heading promises. When a point is about something else, move it, or write the heading it needs.
+* The place this frees is for what would otherwise be dropped: an example, a limit, or what the reader is advised to do.
+
 **Leave no idea half said.** A point that needs its condition, its reason or its consequence to be understood gets them, in full sentences. Shorten by leaving out a minor idea, never by cutting a main one down to a telegram.
 
 * Weak: "VACUUM FULL blocks reads; file shrinks."
@@ -62,11 +69,11 @@ The length asked for at the top is for `gist` and `parts` together. The other fi
   * story: situation, decisions, consequences. Motives only when the text states them.
   * ideas: the question, each step of the reasoning, the evidence it rests on, the limits the author admits.
   * how_to: what it is for, how it works, the steps or rules, the traps and when not to use it. Put names of commands, settings and code in backticks.
-* `names`: the people and places of a story, or the terms of a technical text, that the reader needs to follow the rest. Up to eight. One sentence each. Leave empty when there is none.
+* `names`: the people and places of a story, or the terms of a technical text, that the reader needs to follow the rest. Only those that no part explains: a term defined in a part is not defined again here. Up to eight, often two or three. One sentence each. Leave empty when there is none.
 * `quotes`: up to three sentences copied exactly, in the language of the book, only if their wording is the point. Usually one, often none.
 * `open_questions`: up to three things these pages raise and do not settle. Real ones, from the text. Leave empty rather than invent.
 * `recall`: for `ideas` and `how_to` only, two to four questions that test understanding, such as why, when, what would happen if, with their answer from the text. The answer explains, in one to three full sentences that make sense without the question. Leave empty for a story.
-* `leaves_off`: one or two sentences on the exact situation where the reading stops, so that the reader can go on tomorrow. For a whole chapter, where the chapter ends and what it leaves ready for the next one.
+* `leaves_off`: one or two sentences on the exact situation where the reading stops, so that the next summary can go on from there. The reader does not see it. For a whole chapter, where the chapter ends and what it leaves ready for the next one.
 
 ## Sources
 
@@ -76,4 +83,4 @@ Keep the ids in `sources` only. Never write them in a text.
 
 ## Before you hand it over
 
-Reread your note as someone who has never seen the book. Is anything unclear, vague or said twice? Then reread it against the passages. Is every name, number, cause and negation exact? Correct, then hand it over. It is checked by a program: unknown sources and inexact quotes are refused.
+Reread your note as someone who has never seen the book. Is anything unclear or vague? Is an idea told in two places, the gist and `names` included? Keep the fuller one. Then reread it against the passages. Is every name, number, cause and negation exact? Correct, then hand it over. It is checked by a program: unknown sources and inexact quotes are refused.
